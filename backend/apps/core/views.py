@@ -82,7 +82,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
         model  = SiteSettings
         fields = [
             'center_name_ar', 'center_name_en', 'phone', 'email',
-            'website', 'address', 'logo', 'weekly_off_days', 'updated_at',
+            'website', 'address', 'logo', 'weekly_off_days', 'caseload_limit_per_shift', 'updated_at',
         ]
         read_only_fields = ['updated_at']
 

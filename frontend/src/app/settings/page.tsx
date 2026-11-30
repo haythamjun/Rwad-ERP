@@ -25,6 +25,7 @@ function SiteSettingsCard() {
     center_name_ar: '', center_name_en: '', phone: '', email: '', website: '', address: '',
   });
   const [weeklyOffDays, setWeeklyOffDays] = useState<WeekDay[]>([]);
+  const [caseloadLimit, setCaseloadLimit] = useState('21');
 
   const { data: settings } = useQuery<SiteSettings>({
     queryKey: ['site-settings'],
@@ -42,6 +43,7 @@ function SiteSettingsCard() {
         address:        settings.address || '',
       });
       setWeeklyOffDays(settings.weekly_off_days?.length ? settings.weekly_off_days : ['friday', 'saturday']);
+      setCaseloadLimit(String(settings.caseload_limit_per_shift ?? 21));
     }
   }, [settings]);
 
@@ -55,10 +57,13 @@ function SiteSettingsCard() {
         const fd = new FormData();
         Object.entries(form).forEach(([k, v]) => fd.append(k, v));
         fd.append('weekly_off_days', JSON.stringify(weeklyOffDays));
+        fd.append('caseload_limit_per_shift', String(Number(caseloadLimit) || 0));
         fd.append('logo', logoFile);
         return siteSettingsApi.update(fd);
       }
-      return siteSettingsApi.update({ ...form, weekly_off_days: weeklyOffDays });
+      return siteSettingsApi.update({
+        ...form, weekly_off_days: weeklyOffDays, caseload_limit_per_shift: Number(caseloadLimit) || 0,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-settings'] });
@@ -160,6 +165,17 @@ function SiteSettingsCard() {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="mt-5 pt-5 border-t border-gray-100">
+        <label className="form-label flex items-center gap-1 mb-2"><Users size={12}/> الحد الأقصى لمستفيدي الأخصائي في الفترة</label>
+        <p className="text-xs text-gray-400 mb-3">لا يمكن إسناد مستفيدين للأخصائي أكثر من هذا العدد في الفترة الصباحية أو المسائية. 0 = بلا حد.</p>
+        <input
+          type="number" min={0} max={200} dir="ltr"
+          className="form-input w-32"
+          value={caseloadLimit}
+          onChange={e => setCaseloadLimit(e.target.value)}
+        />
       </div>
 
       <div className="flex justify-end mt-5">

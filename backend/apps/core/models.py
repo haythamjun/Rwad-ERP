@@ -42,6 +42,9 @@ class SiteSettings(models.Model):
     weekly_off_days = models.JSONField(
         default=list, blank=True, verbose_name='أيام الإجازة الأسبوعية',
     )  # قائمة من: sunday/monday/tuesday/wednesday/thursday/friday/saturday
+    caseload_limit_per_shift = models.PositiveSmallIntegerField(
+        default=21, verbose_name='الحد الأقصى لمستفيدي الأخصائي في الفترة',
+    )  # 0 = بلا حد
     updated_at     = models.DateTimeField(auto_now=True)
 
     class Meta:

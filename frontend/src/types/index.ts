@@ -36,6 +36,7 @@ export interface SiteSettings {
   address: string;
   logo: string | null;
   weekly_off_days: WeekDay[];
+  caseload_limit_per_shift: number;  // 0 = بلا حد
   updated_at: string;
 }
 

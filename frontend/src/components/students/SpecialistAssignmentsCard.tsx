@@ -44,7 +44,11 @@ export default function SpecialistAssignmentsCard({ studentId, assignments, canE
       queryClient.invalidateQueries({ queryKey: ['student', String(studentId)] });
       toast.success('تم حفظ تكليفات الأخصائيين');
     },
-    onError: () => toast.error('حدث خطأ أثناء الحفظ'),
+    // مثلًا: اكتمل عدد مستفيدي الأخصائي في الفترة
+    onError: (e) => toast.error(
+      (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'حدث خطأ أثناء الحفظ',
+      { duration: 6000 },
+    ),
   });
 
   const usersByDept = (dept: string) => users.filter(u => u.department === dept);

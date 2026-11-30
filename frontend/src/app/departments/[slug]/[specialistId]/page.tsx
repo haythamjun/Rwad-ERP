@@ -3,17 +3,17 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { Award, Users2, Plus, Trash2, Paperclip, ShieldAlert } from 'lucide-react';
-import { authApi, certificatesApi, studentsApi } from '@/lib/api';
+import { Award, Plus, Trash2, Paperclip, ShieldAlert } from 'lucide-react';
+import { authApi, certificatesApi } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import { formatDate, mediaUrl } from '@/lib/utils';
 import { DEPARTMENTS } from '@/types';
-import type { User, SpecialistCertificate, Student, PaginatedResponse } from '@/types';
+import type { User, SpecialistCertificate } from '@/types';
 import Header from '@/components/layout/Header';
 import CertificateModal from '@/components/users/CertificateModal';
 import SpecialistScheduleCard from '@/components/users/SpecialistScheduleCard';
+import CaseloadCard from '@/components/users/CaseloadCard';
 
 export default function SpecialistDashboardPage() {
   const { slug, specialistId } = useParams<{ slug: string; specialistId: string }>();
@@ -34,12 +34,6 @@ export default function SpecialistDashboardPage() {
   const { data: certificates = [], isLoading: certsLoading } = useQuery<SpecialistCertificate[]>({
     queryKey: ['certificates', specialistId],
     queryFn: () => certificatesApi.list({ specialist: specialistId }).then(r => { const d = r.data; return Array.isArray(d) ? d : (d.results ?? []); }),
-  });
-
-  const { data: beneficiaries, isError: beneficiariesForbidden, isLoading: beneficiariesLoading } = useQuery<PaginatedResponse<Student>>({
-    queryKey: ['students', 'caseload', specialistId, slug],
-    queryFn: () => studentsApi.list({ specialist: specialistId, department: slug, page_size: 1000 }).then(r => r.data),
-    retry: false,
   });
 
   const createCertMutation = useMutation({
@@ -137,42 +131,12 @@ export default function SpecialistDashboardPage() {
         />
       )}
 
-      {/* قائمة المستفيدين */}
-      <div className="card">
-        <div className="flex items-center gap-2 mb-4">
-          <Users2 size={18} className="text-primary-600" />
-          <h3 className="section-title mb-0">المستفيدون المسندون</h3>
-          {!!beneficiaries?.count && (
-            <span className="badge bg-primary-50 text-primary-700 text-xs">{beneficiaries.count}</span>
-          )}
-        </div>
-
-        {beneficiariesForbidden ? (
-          <p className="text-sm text-gray-400 text-center py-6">لا تملك صلاحية عرض عهدة هذا المختص</p>
-        ) : beneficiariesLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="animate-spin w-6 h-6 border-4 border-primary-600 border-t-transparent rounded-full" />
-          </div>
-        ) : (beneficiaries?.results || []).length === 0 ? (
-          <div className="text-center py-10 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl">
-            <Users2 size={32} className="mx-auto mb-2 text-gray-300" />
-            <p className="text-sm">لا يوجد مستفيدون مسندون بهذا القسم بعد</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {(beneficiaries?.results || []).map(s => (
-              <Link
-                key={s.id}
-                href={`/students/${s.id}?tab=quarterly_plans`}
-                className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0 hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors"
-              >
-                <p className="font-semibold text-gray-800">{s.full_name}</p>
-                <span className="badge text-xs bg-gray-100 text-gray-600">{s.file_number}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* مستفيديّ — مقسّمون على الفترتين مع الحد الأقصى لكل فترة */}
+      <CaseloadCard
+        specialistId={Number(specialistId)}
+        department={slug}
+        canManage={!!currentUser?.is_admin}
+      />
 
       {certModalOpen && (
         <CertificateModal

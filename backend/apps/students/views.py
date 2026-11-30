@@ -1663,6 +1663,30 @@ class QuarterlyPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
         return _scope_by_student(self.request.user, qs)
 
 
+# المستفيدون اللي يشغلون مقعدًا عند الأخصائي (المقبول وفي انتظار القبول)
+CASELOAD_STATUSES = ('active', 'pending')
+
+
+def _caseload_limit_error(specialist_id, student):
+    """رسالة خطأ لو الأخصائي وصل الحد الأقصى في فترة الطالب (الحد من إعدادات المركز، 0 = بلا حد)."""
+    from apps.core.models import SiteSettings
+    limit = SiteSettings.get_solo().caseload_limit_per_shift
+    if not limit:
+        return None
+    taken = (
+        Student.objects
+        .filter(specialist_assignments__specialist_id=specialist_id,
+                study_shift=student.study_shift, status__in=CASELOAD_STATUSES)
+        .exclude(pk=student.pk).distinct().count()
+    )
+    if taken < limit:
+        return None
+    from apps.accounts.models import User
+    specialist = User.objects.filter(pk=specialist_id).first()
+    name = (specialist.get_full_name() or specialist.username) if specialist else 'الأخصائي'
+    return f'اكتمل عدد مستفيدي {name} في الفترة {student.get_study_shift_display()} ({limit} مستفيدًا)'
+
+
 class StudentSpecialistAssignmentsView(APIView):
     """GET: تكليفات الأخصائيين الحالية لطالب (0-5 صفوف).
     PUT: body {"assignments": {"speech": user_id|null, "ot": ..., "pt": ..., "psych": ..., "social": ...}}
@@ -1683,6 +1707,15 @@ class StudentSpecialistAssignmentsView(APIView):
         student = get_object_or_404(Student, pk=student_pk)
         assignments = request.data.get('assignments') or {}
         valid_depts = {c[0] for c in Department.choices}
+        # الحد الأقصى لمستفيدي الأخصائي في فترة الطالب — يُفحص الكل قبل حفظ أي شيء
+        current = dict(
+            StudentSpecialistAssignment.objects.filter(student=student).values_list('department', 'specialist_id')
+        )
+        for dept, specialist_id in assignments.items():
+            if dept in valid_depts and specialist_id and int(specialist_id) != current.get(dept):
+                error = _caseload_limit_error(int(specialist_id), student)
+                if error:
+                    return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
         for dept, specialist_id in assignments.items():
             if dept not in valid_depts:
                 continue
