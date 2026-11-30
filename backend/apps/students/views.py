@@ -2074,3 +2074,80 @@ class MedicalCheckInSheetView(APIView):
             })
 
         return Response(result)
+
+
+# ── الخطة الشهرية للأخصائي ────────────────────────────────────────────────────
+# نفس صلاحيات الخطط الفصلية (خطط الأخصائي)
+from .models import SpecialistMonthlyPlan  # noqa: E402
+from .serializers import SpecialistMonthlyPlanSerializer  # noqa: E402
+from django.db import transaction  # noqa: E402
+from django.db.models import Max  # noqa: E402
+
+
+class SpecialistMonthlyPlanListCreateView(generics.ListCreateAPIView):
+    """GET/POST /api/students/<id>/specialist-monthly-plans/?department=speech
+    الرقم (١)(٢)… يُعطى تلقائيًا بالتسلسل لكل طالب + قسم."""
+    serializer_class = SpecialistMonthlyPlanSerializer
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [CanEditQuarterlyPlans()]
+        return [CanViewQuarterlyPlans()]
+
+    def get_queryset(self):
+        qs = (SpecialistMonthlyPlan.objects
+              .filter(student_id=self.kwargs['student_pk'])
+              .select_related('student', 'specialist'))
+        department = self.request.query_params.get('department')
+        if department:
+            qs = qs.filter(department=department)
+        return _scope_by_student(self.request.user, qs)
+
+    def perform_create(self, serializer):
+        student = get_object_or_404(Student, pk=self.kwargs['student_pk'])
+        _assert_student_in_scope(self.request.user, student)
+        department = serializer.validated_data['department']
+        user = self.request.user
+        specialist = serializer.validated_data.get('specialist')
+        if specialist is None and not user.is_admin:
+            specialist = user
+        with transaction.atomic():
+            last = (SpecialistMonthlyPlan.objects.select_for_update()
+                    .filter(student=student, department=department)
+                    .aggregate(m=Max('number'))['m']) or 0
+            plan = serializer.save(student=student, number=last + 1,
+                                   specialist=specialist, created_by=user)
+        log_action(self.request, 'create', plan, f'خطة شهرية للأخصائي: {plan}')
+
+
+class SpecialistMonthlyPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = SpecialistMonthlyPlanSerializer
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [CanViewQuarterlyPlans()]
+        return [CanEditQuarterlyPlans()]
+
+    def get_queryset(self):
+        qs = (SpecialistMonthlyPlan.objects
+              .filter(student_id=self.kwargs['student_pk'])
+              .select_related('student', 'specialist'))
+        return _scope_by_student(self.request.user, qs)
+
+    def perform_update(self, serializer):
+        # القسم ثابت بعد الإنشاء — تغييره يخرب تسلسل الأرقام
+        serializer.validated_data.pop('department', None)
+        plan = serializer.save()
+        log_action(self.request, 'update', plan, f'تعديل خطة شهرية للأخصائي: {plan}')
+
+    def destroy(self, request, *args, **kwargs):
+        plan = self.get_object()
+        newer = SpecialistMonthlyPlan.objects.filter(
+            student=plan.student, department=plan.department, number__gt=plan.number).exists()
+        if newer:
+            return Response({'error': 'يمكن حذف آخر خطة فقط حتى يبقى الترقيم متسلسلًا'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        log_action(request, 'delete', plan, f'حذف خطة شهرية للأخصائي: {plan}')
+        plan.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

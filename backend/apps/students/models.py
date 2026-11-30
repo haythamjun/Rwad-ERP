@@ -891,6 +891,40 @@ class QuarterlyPlanSubGoal(models.Model):
         return f'{self.goal} — فرعي #{self.order}'
 
 
+class SpecialistMonthlyPlan(models.Model):
+    """الخطة الشهرية للأخصائي — نموذج ورقي: رقم الخطة (١)(٢)…، من/إلى، وصفوف
+    «المجال | م | الهدف». منفصلة عن خطة المعلم الشهرية (Plan).
+    الصفوف: [{"domain": "...", "goal": "..."}]."""
+    student    = models.ForeignKey(
+        Student, on_delete=models.CASCADE,
+        related_name='specialist_monthly_plans', verbose_name='المستفيد',
+    )
+    department = models.CharField(max_length=10, choices=Department.choices, verbose_name='القسم')
+    number     = models.PositiveSmallIntegerField(verbose_name='رقم الخطة')
+    specialist = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='specialist_monthly_plans', verbose_name='الأخصائي',
+    )
+    start_date = models.DateField(verbose_name='من تاريخ')
+    end_date   = models.DateField(verbose_name='حتى تاريخ')
+    rows       = models.JSONField(default=list, blank=True, verbose_name='الأهداف')
+    created_by = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='أُنشئت بواسطة',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'خطة شهرية للأخصائي'
+        verbose_name_plural = 'الخطط الشهرية للأخصائيين'
+        ordering            = ['department', 'number']
+        unique_together     = ('student', 'department', 'number')
+
+    def __str__(self):
+        return f'{self.student.full_name} — {self.get_department_display()} — خطة ({self.number})'
+
+
 # ── الملف الطبي ───────────────────────────────────────────────────────────────
 
 class StudentMedicalProfile(models.Model):

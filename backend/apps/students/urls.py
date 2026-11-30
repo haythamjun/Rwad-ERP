@@ -50,6 +50,8 @@ from .views import (
     GoalAnalysisSheetDetailView,
     QuarterlyPlanListCreateView,
     QuarterlyPlanDetailView,
+    SpecialistMonthlyPlanListCreateView,
+    SpecialistMonthlyPlanDetailView,
     StudentSpecialistAssignmentsView,
 )
 
@@ -118,6 +120,8 @@ urlpatterns = [
     # الخطة الفصلية — لكل طالب
     path('students/<int:student_pk>/quarterly-plans/', QuarterlyPlanListCreateView.as_view(), name='quarterly-plan-list'),
     path('students/<int:student_pk>/quarterly-plans/<int:pk>/', QuarterlyPlanDetailView.as_view(), name='quarterly-plan-detail'),
+    path('students/<int:student_pk>/specialist-monthly-plans/', SpecialistMonthlyPlanListCreateView.as_view(), name='specialist-monthly-plan-list'),
+    path('students/<int:student_pk>/specialist-monthly-plans/<int:pk>/', SpecialistMonthlyPlanDetailView.as_view(), name='specialist-monthly-plan-detail'),
     # الخطة الفصلية — قائمة شاملة عبر كل الطلاب
     path('quarterly-plans/', QuarterlyPlanListCreateView.as_view(), name='quarterly-plan-global'),
     # تكليفات الأخصائيين — لكل طالب

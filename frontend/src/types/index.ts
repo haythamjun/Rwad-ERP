@@ -1151,3 +1151,25 @@ export interface ZohoConnectStatus {
   email?: string;
   connected_at?: string;
 }
+
+// ── الخطة الشهرية للأخصائي (نموذج ورقي: المجال | م | الهدف) ─────────────────
+export interface SpecialistMonthlyPlanRow {
+  domain: string;
+  goal: string;
+}
+
+export interface SpecialistMonthlyPlan {
+  id: number;
+  student: number;
+  student_name: string;
+  department: Department;
+  department_display?: string;
+  number: number;
+  specialist?: number | null;
+  specialist_name?: string | null;
+  start_date: string;
+  end_date: string;
+  rows: SpecialistMonthlyPlanRow[];
+  created_at: string;
+  updated_at: string;
+}

@@ -1017,3 +1017,50 @@ class DailyMedicalCheckInSerializer(serializers.ModelSerializer):
                 elif med:
                     MedicationAdministration.objects.create(checkin=instance, **rec)
         return instance
+
+
+# ── الخطة الشهرية للأخصائي ────────────────────────────────────────────────────
+from .models import SpecialistMonthlyPlan  # noqa: E402
+
+MONTHLY_ROW_DOMAIN_MAX = 150
+MONTHLY_ROW_GOAL_MAX   = 1000
+
+
+class SpecialistMonthlyPlanSerializer(serializers.ModelSerializer):
+    student_name       = serializers.CharField(source='student.full_name', read_only=True)
+    department_display = serializers.CharField(source='get_department_display', read_only=True)
+    specialist_name    = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = SpecialistMonthlyPlan
+        fields = [
+            'id', 'student', 'student_name', 'department', 'department_display', 'number',
+            'specialist', 'specialist_name', 'start_date', 'end_date', 'rows',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'student', 'number', 'created_at', 'updated_at']
+
+    def get_specialist_name(self, obj):
+        if obj.specialist:
+            return obj.specialist.get_full_name() or obj.specialist.username
+        return None
+
+    def validate_rows(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError('صيغة الأهداف غير صحيحة')
+        rows = []
+        for r in value:
+            if not isinstance(r, dict):
+                continue
+            domain = str(r.get('domain') or '').strip()[:MONTHLY_ROW_DOMAIN_MAX]
+            goal   = str(r.get('goal') or '').strip()[:MONTHLY_ROW_GOAL_MAX]
+            if domain or goal:
+                rows.append({'domain': domain, 'goal': goal})
+        return rows
+
+    def validate(self, attrs):
+        start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
+        end   = attrs.get('end_date', getattr(self.instance, 'end_date', None))
+        if start and end and end < start:
+            raise serializers.ValidationError({'end_date': 'تاريخ النهاية قبل تاريخ البداية'})
+        return attrs

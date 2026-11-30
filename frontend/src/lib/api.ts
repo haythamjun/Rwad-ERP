@@ -335,6 +335,16 @@ export const goalAnalysisApi = {
     api.delete(`/students/${studentId}/individual-plans/${planId}/analysis-sheets/${id}/`),
 };
 
+// الخطة الشهرية للأخصائي — مرقّمة (١)(٢)… لكل طالب + قسم
+export const specialistMonthlyPlansApi = {
+  list:   (studentId: number, department: string) =>
+    api.get(`/students/${studentId}/specialist-monthly-plans/`, { params: { department } }),
+  create: (studentId: number, data: unknown) => api.post(`/students/${studentId}/specialist-monthly-plans/`, data),
+  update: (studentId: number, id: number, data: unknown) =>
+    api.patch(`/students/${studentId}/specialist-monthly-plans/${id}/`, data),
+  delete: (studentId: number, id: number) => api.delete(`/students/${studentId}/specialist-monthly-plans/${id}/`),
+};
+
 export const quarterlyPlansApi = {
   list:   (studentId: number) => api.get(`/students/${studentId}/quarterly-plans/`),
   detail: (studentId: number, id: number) => api.get(`/students/${studentId}/quarterly-plans/${id}/`),

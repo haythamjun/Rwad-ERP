@@ -8,14 +8,14 @@ interface Options {
   terms: AcademicTerm[];
 }
 
-const esc = (s: string | null | undefined) =>
+export const esc = (s: string | null | undefined) =>
   String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** 2026-09-01 → 01/09/2026 (ميلادي، مثل النموذج الورقي) */
-const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
+export const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 
 /** «النطق واللغة» → «للنطق واللغة» */
-const forDept = (label: string) => (label.startsWith('ال') ? `ل${label.slice(1)}` : `لـ${label}`);
+export const forDept = (label: string) => (label.startsWith('ال') ? `ل${label.slice(1)}` : `لـ${label}`);
 
 /** الفصل الدراسي الذي يقع فيه بدء الخطة — لعنوان النموذج */
 export function termForDate(terms: AcademicTerm[], iso: string): AcademicTerm | undefined {
