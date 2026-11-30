@@ -14,6 +14,7 @@ import Header from '@/components/layout/Header';
 import CertificateModal from '@/components/users/CertificateModal';
 import SpecialistScheduleCard from '@/components/users/SpecialistScheduleCard';
 import CaseloadCard from '@/components/users/CaseloadCard';
+import SessionLogCard from '@/components/users/SessionLogCard';
 
 export default function SpecialistDashboardPage() {
   const { slug, specialistId } = useParams<{ slug: string; specialistId: string }>();
@@ -140,6 +141,15 @@ export default function SpecialistDashboardPage() {
         department={slug}
         canManage={!!currentUser?.is_admin}
       />
+
+      {/* سجل الجلسات — للمختص نفسه وللمدير فقط */}
+      {canEdit && (
+        <SessionLogCard
+          specialistId={Number(specialistId)}
+          specialistName={specialist?.full_name || specialist?.username || ''}
+          department={slug}
+        />
+      )}
 
       {certModalOpen && (
         <CertificateModal

@@ -248,6 +248,12 @@ export const scheduleApi = {
   sheet:      (specialistId: number) => api.get(`/schedule/specialist/${specialistId}/sheet/`),
   saveSheet:  (specialistId: number, data: { shifts: string; cells: Record<string, string> }) =>
     api.put(`/schedule/specialist/${specialistId}/sheet/`, data),
+  // سجل الجلسات — صفوف مستفيدي الأخصائي بالقسم
+  // term: '' = الفصل الحالي، 'none' = بدون فصل، أو رقم الفصل
+  sessionLog:     (specialistId: number, department: string, term = '') =>
+    api.get(`/schedule/specialist/${specialistId}/session-log/`, { params: { department, term: term || undefined } }),
+  saveSessionLog: (specialistId: number, data: unknown) =>
+    api.put(`/schedule/specialist/${specialistId}/session-log/`, data),
 };
 
 // ─────────────────────────────────────────────

@@ -1198,3 +1198,38 @@ export interface SpecialistMonthlyReport {
   updated_at: string | null;
   updated_by_name: string;
 }
+
+// ── سجل الجلسات — 36 خانة لكل مستفيد بكل قسم ─────────────────────────────────
+export type SessionType = 'basic' | 'comp' | 'absent' | 'remote' | 'holiday';
+
+export const SESSION_TYPES: { value: SessionType; label: string; bg: string; fg: string; counted: boolean }[] = [
+  { value: 'basic',   label: 'جلسة المستفيد الأساسية', bg: '#c7ead2', fg: '#14532d', counted: true },
+  { value: 'comp',    label: 'جلسة بديلة تعويضية',    bg: '#fde68a', fg: '#713f12', counted: true },
+  { value: 'absent',  label: 'غياب المستفيد عن الجلسة', bg: '#f9b4b4', fg: '#7f1d1d', counted: false },
+  { value: 'remote',  label: 'جلسة عن بُعد',          bg: '#ddd6fe', fg: '#4c1d95', counted: true },
+  { value: 'holiday', label: 'إجازة',                 bg: '#bae6fd', fg: '#0c4a6e', counted: false },
+];
+export const SESSION_LOG_CELLS = 36;
+
+export interface SessionLogCell {
+  date: string;
+  type: SessionType;
+}
+
+export interface SessionLogRow {
+  student: number;
+  student_name: string;
+  file_number: string;
+  study_shift: BusShiftType;
+  status: string;
+  cells: (SessionLogCell | null)[];
+  note: string;
+  updated_at: string | null;
+}
+
+export interface SessionLogResponse {
+  term: number | null;
+  terms: { id: number; name: string; start_date: string; end_date: string }[];
+  has_unassigned: boolean;
+  rows: SessionLogRow[];
+}

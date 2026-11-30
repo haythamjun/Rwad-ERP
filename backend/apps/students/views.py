@@ -2210,3 +2210,142 @@ class SpecialistMonthlyReportView(APIView):
         )
         log_action(request, 'create' if created else 'update', report, f'التقرير الشهري: {plan}')
         return Response(_report_payload(plan, report))
+
+
+# ── سجل الجلسات ───────────────────────────────────────────────────────────────
+from .models import SessionLog, StudentSpecialistAssignment as _Assignment  # noqa: E402
+import datetime as _dt  # noqa: E402
+
+
+def _clean_session_cells(raw):
+    """36 خانة بالضبط — كل خانة null أو {date صالح، type معروف}."""
+    cells = []
+    for c in (raw if isinstance(raw, list) else [])[:SessionLog.CELLS]:
+        if isinstance(c, dict) and c.get('type') in SessionLog.TYPES:
+            try:
+                d = _dt.date.fromisoformat(str(c.get('date') or '')[:10])
+            except ValueError:
+                cells.append(None)
+                continue
+            cells.append({'date': d.isoformat(), 'type': c['type']})
+        else:
+            cells.append(None)
+    return cells + [None] * (SessionLog.CELLS - len(cells))
+
+
+class SpecialistSessionLogView(APIView):
+    """GET/PUT /api/schedule/specialist/<id>/session-log/?department=speech&term=<id|none>
+    صفوف مستفيدي الأخصائي بالقسم مع خاناتهم — سجل منفصل لكل فصل دراسي.
+    بدون term: الفصل الحالي (حسب تاريخ اليوم)، أو «بدون فصل» إن لم يوجد. للمختص نفسه وللمدير فقط."""
+    permission_classes = [IsAuthenticated]
+
+    def _check(self, request, specialist_pk):
+        if not (request.user.is_admin or request.user.id == specialist_pk):
+            raise PermissionDenied('لا تملك صلاحية سجل جلسات مختص آخر')
+
+    def _param(self, request, key):
+        return request.query_params.get(key) if request.method == 'GET' else request.data.get(key)
+
+    def _department(self, request):
+        from apps.core.models import Department as _Dept
+        department = self._param(request, 'department')
+        return department if department in _Dept.values else None
+
+    def _term(self, request):
+        """يرجع (term أو None، خطأ أو None)."""
+        from apps.core.models import AcademicTerm
+        raw = self._param(request, 'term')
+        if raw in (None, ''):
+            today = _dt.date.today()
+            return AcademicTerm.objects.filter(start_date__lte=today, end_date__gte=today).first(), None
+        if str(raw) == 'none':
+            return None, None
+        term = AcademicTerm.objects.filter(pk=raw).first() if str(raw).isdigit() else None
+        return (term, None) if term else (None, 'فصل دراسي غير معروف')
+
+    def _caseload(self, specialist_pk, department):
+        return (Student.objects
+                .filter(specialist_assignments__specialist_id=specialist_pk,
+                        specialist_assignments__department=department)
+                .distinct().order_by('first_name', 'id'))
+
+    @staticmethod
+    def _logs(students, department, term):
+        qs = SessionLog.objects.filter(student__in=students, department=department)
+        return qs.filter(term=term) if term else qs.filter(term__isnull=True)
+
+    def _payload(self, specialist_pk, department, term):
+        from apps.core.models import AcademicTerm
+        students = list(self._caseload(specialist_pk, department))
+        logs = {}
+        for l in self._logs(students, department, term).order_by('-updated_at'):
+            logs.setdefault(l.student_id, l)
+        rows = []
+        for s in students:
+            log = logs.get(s.id)
+            rows.append({
+                'student':      s.id,
+                'student_name': s.full_name,
+                'file_number':  s.file_number,
+                'study_shift':  s.study_shift or 'morning',
+                'status':       s.status,
+                'cells':        _clean_session_cells(log.cells if log else []),
+                'note':         log.note if log else '',
+                'updated_at':   log.updated_at if log else None,
+            })
+        # «بدون فصل» يظهر بالقائمة فقط إن كان فيه سجلات محفوظة بدون فصل
+        has_unassigned = SessionLog.objects.filter(
+            student__in=students, department=department, term__isnull=True).exists()
+        return {
+            'term':  term.id if term else None,
+            'terms': [{'id': t.id, 'name': t.name, 'start_date': t.start_date, 'end_date': t.end_date}
+                      for t in AcademicTerm.objects.order_by('-start_date')],
+            'has_unassigned': has_unassigned,
+            'rows':  rows,
+        }
+
+    def get(self, request, specialist_pk):
+        self._check(request, specialist_pk)
+        department = self._department(request)
+        if not department:
+            return Response({'error': 'قسم غير معروف'}, status=status.HTTP_400_BAD_REQUEST)
+        term, error = self._term(request)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(self._payload(specialist_pk, department, term))
+
+    def put(self, request, specialist_pk):
+        self._check(request, specialist_pk)
+        department = self._department(request)
+        if not department:
+            return Response({'error': 'قسم غير معروف'}, status=status.HTTP_400_BAD_REQUEST)
+        term, error = self._term(request)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
+        rows = request.data.get('rows')
+        if not isinstance(rows, list):
+            return Response({'error': 'صيغة السجل غير صحيحة'}, status=status.HTTP_400_BAD_REQUEST)
+        students = list(self._caseload(specialist_pk, department))
+        allowed = {s.id for s in students}
+        existing = {}
+        for l in self._logs(students, department, term).order_by('-updated_at'):
+            existing.setdefault(l.student_id, l)
+        saved = 0
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            try:
+                student_id = int(r.get('student'))
+            except (TypeError, ValueError):
+                continue
+            if student_id not in allowed:
+                continue  # مستفيد مو في عهدة الأخصائي بهذا القسم
+            log = existing.get(student_id) or SessionLog(student_id=student_id, department=department, term=term)
+            log.cells = _clean_session_cells(r.get('cells'))
+            log.note = str(r.get('note') or '').strip()[:500]
+            log.updated_by = request.user
+            log.save()
+            saved += 1
+        log_action(request, 'update', None,
+                   f'سجل الجلسات — {department} — {term.name if term else "بدون فصل"} — {saved} مستفيد')
+        return Response(self._payload(specialist_pk, department, term))

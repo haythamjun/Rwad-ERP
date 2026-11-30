@@ -950,6 +950,41 @@ class SpecialistMonthlyReport(models.Model):
         return f'تقرير {self.plan}'
 
 
+class SessionLog(models.Model):
+    """سجل الجلسات — صف لكل مستفيد بكل قسم: 36 خانة، كل خانة تاريخ + نوع الجلسة.
+    الخانات: [null | {"date": "2026-09-01", "type": "basic"|"comp"|"absent"|"remote"|"holiday"}] × 36.
+    عدد الجلسات = الأساسية + التعويضية + عن بُعد."""
+    CELLS = 36
+    TYPES = ('basic', 'comp', 'absent', 'remote', 'holiday')
+    COUNTED = ('basic', 'comp', 'remote')
+
+    student    = models.ForeignKey(
+        Student, on_delete=models.CASCADE,
+        related_name='session_logs', verbose_name='المستفيد',
+    )
+    department = models.CharField(max_length=10, choices=Department.choices, verbose_name='القسم')
+    # كل فصل دراسي له سجل جديد — السجلات السابقة تبقى أرشيفًا. null = بدون فصل مسجّل
+    term       = models.ForeignKey(
+        'core.AcademicTerm', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='session_logs', verbose_name='الفصل الدراسي',
+    )
+    cells      = models.JSONField(default=list, blank=True, verbose_name='خانات الجلسات')
+    note       = models.CharField(max_length=500, blank=True, verbose_name='الملاحظات')
+    updated_by = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='آخر تعديل بواسطة',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'سجل جلسات'
+        verbose_name_plural = 'سجلات الجلسات'
+        # التفرّد (مستفيد، قسم، فصل) يُضمن بالكود — null لا يدخل بقيد التفرّد
+
+    def __str__(self):
+        return f'سجل جلسات {self.student.full_name} — {self.get_department_display()}'
+
+
 # ── الملف الطبي ───────────────────────────────────────────────────────────────
 
 class StudentMedicalProfile(models.Model):
