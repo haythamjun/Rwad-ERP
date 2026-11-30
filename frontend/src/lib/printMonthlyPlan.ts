@@ -21,15 +21,19 @@ interface Options {
 export function buildMonthlyPlanHTML(o: Options): string {
   const deptLabel = DEPARTMENTS.find(d => d.value === o.department)?.label;
   const specialistTitle = deptLabel ? `أخصائي/ة ${deptLabel}` : 'الأخصائي/ة';
-  const rows = o.rows.filter(r => r.domain.trim() || r.goal.trim());
+  // النموذج يُطبع بـ8 صفوف على الأقل — الفارغة تُعبّأ باليد لو طُبعت الخطة فاضية
+  const filled = o.rows.filter(r => r.domain.trim() || r.goal.trim());
+  const rows = [...filled, ...Array.from({ length: Math.max(0, 8 - filled.length) }, () => ({ domain: '', goal: '' }))];
 
   // المجال يمتد على صفوفه المتتالية، والترقيم متسلسل على كامل الخطة
   const body = rows.map((r, i) => {
-    const sameAsPrev = i > 0 && rows[i - 1].domain.trim() === r.domain.trim();
+    // نمد المجال على الصفوف المتتالية بنفس الاسم (المجال الفارغ لا يُدمج)
+    const same = (a: SpecialistMonthlyPlanRow, b: SpecialistMonthlyPlanRow) => !!a.domain.trim() && a.domain.trim() === b.domain.trim();
+    const sameAsPrev = i > 0 && same(rows[i - 1], r);
     let span = 1;
-    while (i + span < rows.length && rows[i + span].domain.trim() === r.domain.trim()) span++;
+    while (i + span < rows.length && same(r, rows[i + span])) span++;
     const domainCell = sameAsPrev ? '' : `<td class="domain" rowspan="${span}">${esc(r.domain)}</td>`;
-    return `<tr>${domainCell}<td class="num">${i + 1}</td><td>${esc(r.goal)}</td></tr>`;
+    return `<tr>${domainCell}<td class="num">${i + 1}</td><td class="goal">${esc(r.goal)}</td></tr>`;
   }).join('');
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -49,8 +53,11 @@ export function buildMonthlyPlanHTML(o: Options): string {
   .info .lbl{background:#f5f5f5;font-weight:700}
   h2{font-size:14px;margin:18px 0 8px}
   .goals th{background:#e0ecf8;color:#1E3A5F;font-weight:800;text-align:center}
-  .goals .domain{width:22%;text-align:center;font-weight:800;background:#fafafa}
-  .goals .num{width:36px;text-align:center;font-weight:700}
+  .goals .domain{text-align:center;font-weight:800;background:#fafafa}
+  .goals{table-layout:fixed}
+  .goals .num{text-align:center;font-weight:700}
+  .goals td{height:34px}
+  .goals .goal{white-space:pre-wrap}
   .goals tr{page-break-inside:avoid}
   .sign{display:flex;justify-content:space-between;margin-top:40px;font-weight:700}
 </style></head><body>
@@ -69,8 +76,9 @@ export function buildMonthlyPlanHTML(o: Options): string {
 
   <h2>الأهداف المرجو تحقيقها من خلال الخطة العلاجية:</h2>
   <table class="goals">
+    <colgroup><col style="width:22%"><col style="width:40px"><col></colgroup>
     <thead><tr><th>المجال</th><th>م</th><th>الأهداف</th></tr></thead>
-    <tbody>${body || '<tr><td colspan="3" style="text-align:center;color:#888">لا توجد أهداف</td></tr>'}</tbody>
+    <tbody>${body}</tbody>
   </table>
 
   <div class="sign">

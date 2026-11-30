@@ -163,7 +163,8 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
       number: form.number,
       department,
       studentName,
-      specialistName: saved?.specialist_name || assignedName || currentUser?.full_name || '',
+      // المدير ما يُطبع اسمه كأخصائي — يبقى السطر فاضيًا للتعبئة
+      specialistName: saved?.specialist_name || assignedName || (currentUser?.is_admin ? '' : currentUser?.full_name || ''),
       startDate: form.start_date,
       endDate: form.end_date,
       rows: form.rows,
@@ -289,7 +290,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
                       </td>
                       <td className={`${cell} text-center font-bold`}>{i + 1}</td>
                       <td className={`${cell} p-0`}>
-                        <textarea rows={1} className={`${field} resize-y block`} aria-label={`الهدف ${i + 1}`} disabled={!canEdit}
+                        <textarea rows={Math.max(1, r.goal.split('\n').length)} className={`${field} resize-none block`} aria-label={`الهدف ${i + 1}`} disabled={!canEdit}
                           value={r.goal} maxLength={1000} onChange={(e) => setRow(i, { goal: e.target.value })} />
                       </td>
                       <td className={`${cell} text-center`}>
