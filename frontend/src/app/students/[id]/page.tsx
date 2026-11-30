@@ -9,7 +9,7 @@ import {
   ArrowLeft, Edit, Trash2, Plus, Phone, Mail, MapPin,
   User, Users, Home, Paperclip, AlertCircle, Upload, FileText, X, CheckCircle,
   CalendarDays, Clock, XCircle, RotateCcw, CalendarClock, Stethoscope, Pill, ClipboardCheck, ListChecks, NotebookPen, FileHeart, CalendarRange,
-  Grid3x3, Printer, CalendarCheck,
+  Grid3x3, Printer, CalendarCheck, FileBarChart,
 } from 'lucide-react';
 import { studentsApi, guardiansApi, familyApi, attachmentsApi, attendanceApi, scheduleApi, medicalApi, assessmentsApi, studentAssessmentsApi, plansApi, individualPlansApi, quarterlyPlansApi, siteSettingsApi, termsApi } from '@/lib/api';
 import { buildQuarterlyPlanHTML } from '@/lib/printQuarterlyPlan';
@@ -36,10 +36,11 @@ import PlanModal from '@/components/students/PlanModal';
 import IndividualPlanModal from '@/components/students/IndividualPlanModal';
 import QuarterlyPlanModal from '@/components/students/QuarterlyPlanModal';
 import SpecialistMonthlyPlansTab from '@/components/students/SpecialistMonthlyPlansTab';
+import SpecialistMonthlyReportsTab from '@/components/students/SpecialistMonthlyReportsTab';
 import SpecialistAssignmentsCard from '@/components/students/SpecialistAssignmentsCard';
 
-type StudentTab = 'info' | 'guardians' | 'family' | 'attachments' | 'attendance' | 'schedule' | 'medical' | 'assessments' | 'plans' | 'individual_plans' | 'quarterly_plans' | 'monthly_plans';
-const STUDENT_TABS: StudentTab[] = ['info', 'guardians', 'family', 'attachments', 'attendance', 'schedule', 'medical', 'assessments', 'plans', 'individual_plans', 'quarterly_plans', 'monthly_plans'];
+type StudentTab = 'info' | 'guardians' | 'family' | 'attachments' | 'attendance' | 'schedule' | 'medical' | 'assessments' | 'plans' | 'individual_plans' | 'quarterly_plans' | 'monthly_plans' | 'monthly_reports';
+const STUDENT_TABS: StudentTab[] = ['info', 'guardians', 'family', 'attachments', 'attendance', 'schedule', 'medical', 'assessments', 'plans', 'individual_plans', 'quarterly_plans', 'monthly_plans', 'monthly_reports'];
 
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -584,6 +585,7 @@ export default function StudentDetailPage() {
           ...(canViewIndividualPlans ? [{ key: 'individual_plans', label: 'الخطة الفردية', icon: FileHeart }] : []),
           ...(canViewQuarterlyPlans ? [{ key: 'quarterly_plans', label: 'الخطة الفصلية', icon: CalendarRange }] : []),
           ...(canViewQuarterlyPlans ? [{ key: 'monthly_plans', label: 'الخطة الشهرية', icon: CalendarCheck }] : []),
+          ...(canViewQuarterlyPlans ? [{ key: 'monthly_reports', label: 'التقرير الشهري', icon: FileBarChart }] : []),
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -1451,6 +1453,16 @@ export default function StudentDetailPage() {
 
       {activeTab === 'monthly_plans' && canViewQuarterlyPlans && (
         <SpecialistMonthlyPlansTab
+          studentId={Number(id)}
+          studentName={student.full_name}
+          assignments={student.specialist_assignments || []}
+          currentUser={user}
+          canEdit={!!canEditQuarterlyPlans}
+        />
+      )}
+
+      {activeTab === 'monthly_reports' && canViewQuarterlyPlans && (
+        <SpecialistMonthlyReportsTab
           studentId={Number(id)}
           studentName={student.full_name}
           assignments={student.specialist_assignments || []}

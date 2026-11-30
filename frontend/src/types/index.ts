@@ -1170,6 +1170,31 @@ export interface SpecialistMonthlyPlan {
   start_date: string;
   end_date: string;
   rows: SpecialistMonthlyPlanRow[];
+  has_report?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+// ── التقرير الشهري للأخصائي — واحد لكل خطة شهرية ──────────────────────────────
+export type MonthlyReportRating = '' | '1' | '2' | '3';
+
+export const MONTHLY_REPORT_RATINGS: { value: Exclude<MonthlyReportRating, ''>; label: string; short: string }[] = [
+  { value: '1', label: 'أنجز',                 short: 'أنجز' },
+  { value: '2', label: 'أنجز بمساعدة',          short: 'بمساعدة' },
+  { value: '3', label: 'الطفل في طور التدريب', short: 'طور التدريب' },
+];
+
+export interface SpecialistMonthlyReportRow {
+  domain: string;
+  goal: string;
+  rating: MonthlyReportRating;
+}
+
+export interface SpecialistMonthlyReport {
+  plan: number;
+  exists: boolean;
+  rows: SpecialistMonthlyReportRow[];
+  recommendations: string;
+  updated_at: string | null;
+  updated_by_name: string;
 }

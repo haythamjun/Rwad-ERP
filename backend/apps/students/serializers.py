@@ -1030,12 +1030,13 @@ class SpecialistMonthlyPlanSerializer(serializers.ModelSerializer):
     student_name       = serializers.CharField(source='student.full_name', read_only=True)
     department_display = serializers.CharField(source='get_department_display', read_only=True)
     specialist_name    = serializers.SerializerMethodField()
+    has_report         = serializers.SerializerMethodField()
 
     class Meta:
         model  = SpecialistMonthlyPlan
         fields = [
             'id', 'student', 'student_name', 'department', 'department_display', 'number',
-            'specialist', 'specialist_name', 'start_date', 'end_date', 'rows',
+            'specialist', 'specialist_name', 'start_date', 'end_date', 'rows', 'has_report',
             'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'student', 'number', 'created_at', 'updated_at']
@@ -1044,6 +1045,9 @@ class SpecialistMonthlyPlanSerializer(serializers.ModelSerializer):
         if obj.specialist:
             return obj.specialist.get_full_name() or obj.specialist.username
         return None
+
+    def get_has_report(self, obj):
+        return hasattr(obj, 'report')
 
     def validate_rows(self, value):
         if not isinstance(value, list):

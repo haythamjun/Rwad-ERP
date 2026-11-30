@@ -2098,7 +2098,7 @@ class SpecialistMonthlyPlanListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         qs = (SpecialistMonthlyPlan.objects
               .filter(student_id=self.kwargs['student_pk'])
-              .select_related('student', 'specialist'))
+              .select_related('student', 'specialist', 'report'))
         department = self.request.query_params.get('department')
         if department:
             qs = qs.filter(department=department)
@@ -2151,3 +2151,62 @@ class SpecialistMonthlyPlanDetailView(generics.RetrieveUpdateDestroyAPIView):
         log_action(request, 'delete', plan, f'حذف خطة شهرية للأخصائي: {plan}')
         plan.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# ── التقرير الشهري للأخصائي ────────────────────────────────────────────────────
+from .models import SpecialistMonthlyReport  # noqa: E402
+
+REPORT_RATINGS = ('1', '2', '3')
+
+
+def _report_payload(plan, report):
+    by = report.updated_by if report else None
+    return {
+        'plan':            plan.id,
+        'exists':          report is not None,
+        'rows':            report.rows if report else [],
+        'recommendations': report.recommendations if report else '',
+        'updated_at':      report.updated_at if report else None,
+        'updated_by_name': (by.get_full_name() or by.username) if by else '',
+    }
+
+
+class SpecialistMonthlyReportView(APIView):
+    """GET/PUT /api/students/<id>/specialist-monthly-plans/<plan_pk>/report/
+    تقرير واحد لكل خطة — PUT ينشئه أو يحدّثه."""
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [CanViewQuarterlyPlans()]
+        return [CanEditQuarterlyPlans()]
+
+    def _plan(self, request, student_pk, plan_pk):
+        qs = SpecialistMonthlyPlan.objects.filter(student_id=student_pk).select_related('student')
+        return get_object_or_404(_scope_by_student(request.user, qs), pk=plan_pk)
+
+    def get(self, request, student_pk, plan_pk):
+        plan = self._plan(request, student_pk, plan_pk)
+        report = SpecialistMonthlyReport.objects.filter(plan=plan).select_related('updated_by').first()
+        return Response(_report_payload(plan, report))
+
+    def put(self, request, student_pk, plan_pk):
+        plan = self._plan(request, student_pk, plan_pk)
+        raw = request.data.get('rows') or []
+        if not isinstance(raw, list):
+            return Response({'error': 'صيغة الأهداف غير صحيحة'}, status=status.HTTP_400_BAD_REQUEST)
+        rows = []
+        for r in raw:
+            if not isinstance(r, dict):
+                continue
+            domain = str(r.get('domain') or '').strip()[:150]
+            goal   = str(r.get('goal') or '').strip()[:1000]
+            rating = str(r.get('rating') or '')
+            if domain or goal:
+                rows.append({'domain': domain, 'goal': goal, 'rating': rating if rating in REPORT_RATINGS else ''})
+        recommendations = str(request.data.get('recommendations') or '').strip()[:3000]
+        report, created = SpecialistMonthlyReport.objects.update_or_create(
+            plan=plan,
+            defaults={'rows': rows, 'recommendations': recommendations, 'updated_by': request.user},
+        )
+        log_action(request, 'create' if created else 'update', report, f'التقرير الشهري: {plan}')
+        return Response(_report_payload(plan, report))

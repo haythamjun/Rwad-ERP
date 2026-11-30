@@ -343,6 +343,11 @@ export const specialistMonthlyPlansApi = {
   update: (studentId: number, id: number, data: unknown) =>
     api.patch(`/students/${studentId}/specialist-monthly-plans/${id}/`, data),
   delete: (studentId: number, id: number) => api.delete(`/students/${studentId}/specialist-monthly-plans/${id}/`),
+  // التقرير الشهري — واحد لكل خطة
+  report:     (studentId: number, planId: number) =>
+    api.get(`/students/${studentId}/specialist-monthly-plans/${planId}/report/`),
+  saveReport: (studentId: number, planId: number, data: unknown) =>
+    api.put(`/students/${studentId}/specialist-monthly-plans/${planId}/report/`, data),
 };
 
 export const quarterlyPlansApi = {

@@ -925,6 +925,31 @@ class SpecialistMonthlyPlan(models.Model):
         return f'{self.student.full_name} — {self.get_department_display()} — خطة ({self.number})'
 
 
+class SpecialistMonthlyReport(models.Model):
+    """التقرير الشهري للأخصائي — واحد لكل خطة شهرية (التقرير الأول ↔ الخطة (١)).
+    الأهداف تُنسخ من الخطة عند الإنشاء ثم تُقيَّم: 1 أنجز / 2 أنجز بمساعدة / 3 طور التدريب.
+    الصفوف: [{"domain": "...", "goal": "...", "rating": "1"|"2"|"3"|""}]."""
+    plan            = models.OneToOneField(
+        SpecialistMonthlyPlan, on_delete=models.CASCADE,
+        related_name='report', verbose_name='الخطة الشهرية',
+    )
+    rows            = models.JSONField(default=list, blank=True, verbose_name='الأهداف والتقييم')
+    recommendations = models.TextField(blank=True, verbose_name='التوصيات')
+    updated_by      = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='آخر تعديل بواسطة',
+    )
+    created_at      = models.DateTimeField(auto_now_add=True)
+    updated_at      = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'تقرير شهري للأخصائي'
+        verbose_name_plural = 'التقارير الشهرية للأخصائيين'
+
+    def __str__(self):
+        return f'تقرير {self.plan}'
+
+
 # ── الملف الطبي ───────────────────────────────────────────────────────────────
 
 class StudentMedicalProfile(models.Model):

@@ -322,7 +322,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
               {canEdit && isLatest && (
                 <button
                   className="py-1.5 px-3 text-xs rounded-lg text-red-600 hover:bg-red-50 flex items-center gap-1"
-                  onClick={() => window.confirm(`حذف الخطة الشهرية (${toArabicDigits(form.number)})؟ لا يمكن التراجع.`) && deleteMutation.mutate(form.id!)}
+                  onClick={() => window.confirm(`حذف الخطة الشهرية (${toArabicDigits(form.number)}) وتقريرها الشهري إن وُجد؟ لا يمكن التراجع.`) && deleteMutation.mutate(form.id!)}
                 >
                   <Trash2 size={13} /> حذف الخطة
                 </button>
