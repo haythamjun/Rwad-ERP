@@ -80,15 +80,16 @@ export default function CaseloadCard({ specialistId, department, canManage }: Pr
                 </h4>
                 <div className="flex items-center gap-3 flex-wrap">
                   {!!limit && (
-                    <div className="flex items-center gap-2 w-52">
-                      <div className="flex-1 h-2 rounded-full bg-gray-200 overflow-hidden">
+                    <div className="flex items-center gap-2">
+                      <div className="w-32 h-2 rounded-full bg-gray-200 overflow-hidden">
                         <div
                           className={cn('h-full rounded-full', full ? 'bg-red-600' : 'bg-primary-600')}
                           style={{ width: `${Math.min(100, Math.round((seats / limit) * 100))}%` }}
                         />
                       </div>
                       <span className={cn('text-sm font-bold', full ? 'text-red-700' : 'text-gray-700')}>
-                        {seats} / {limit}{full && ' · مكتملة'}
+                        {seats} من {limit}
+                        {seats > limit ? ` · تتجاوز الحد بـ${seats - limit}` : full && ' · مكتملة'}
                       </span>
                     </div>
                   )}
