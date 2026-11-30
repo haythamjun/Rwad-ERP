@@ -244,6 +244,10 @@ export const scheduleApi = {
   classes:    (branchId: number) => api.get('/schedule/classes/', { params: { branch: branchId } }),
   // «جدولي» — كل الحصص المسندة لمختص واحد
   specialist: (specialistId: number) => api.get(`/schedule/specialist/${specialistId}/`),
+  // «جدولي» بشكل النموذج الورقي — خانات نص حر يعبّئها الأخصائي
+  sheet:      (specialistId: number) => api.get(`/schedule/specialist/${specialistId}/sheet/`),
+  saveSheet:  (specialistId: number, data: { shifts: string; cells: Record<string, string> }) =>
+    api.put(`/schedule/specialist/${specialistId}/sheet/`, data),
 };
 
 // ─────────────────────────────────────────────

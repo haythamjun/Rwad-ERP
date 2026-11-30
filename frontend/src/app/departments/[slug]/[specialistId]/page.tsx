@@ -127,6 +127,9 @@ export default function SpecialistDashboardPage() {
       {canEdit && (
         <SpecialistScheduleCard
           specialistId={Number(specialistId)}
+          specialistName={specialist?.full_name || specialist?.username || ''}
+          department={slug}
+          departmentLabel={dept.label}
           isOwn={currentUser?.id === Number(specialistId)}
         />
       )}

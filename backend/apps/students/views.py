@@ -1406,6 +1406,74 @@ class SpecialistScheduleView(APIView):
         )
         return Response(StudentScheduleSerializer(slots, many=True).data)
 
+
+SHEET_CELL_MAX = 100
+
+
+def _sheet_cell_keys():
+    """المفاتيح المسموحة: يوم|وقت جلسة — البريك والأعمال المكتبية ثابتة فلا تُخزّن."""
+    days = [d for d, _ in StudentSchedule.Day.choices]
+    times = [t.strftime('%H:%M') for s in SCHEDULE_SHIFTS.values() for t in s['sessions']]
+    return {f'{d}|{t}' for d in days for t in times}
+
+
+class SpecialistScheduleSheetView(APIView):
+    """GET/PUT /api/schedule/specialist/<id>/sheet/ — «جدولي» بشكل النموذج الورقي.
+    الأخصائي يعبّئ خاناته بنفسه (نص حر). للمختص نفسه وللمدير فقط."""
+    permission_classes = [IsAuthenticated]
+
+    def _check(self, request, specialist_pk):
+        if not (request.user.is_admin or request.user.id == specialist_pk):
+            raise PermissionDenied('لا تملك صلاحية جدول مختص آخر')
+
+    @staticmethod
+    def _payload(sheet):
+        from apps.core.models import AcademicTerm
+        from datetime import date
+        today = date.today()
+        term = (AcademicTerm.objects.filter(start_date__lte=today, end_date__gte=today).first()
+                or AcademicTerm.objects.first())
+        return {
+            'shifts':          sheet.shifts if sheet else 'morning',
+            'cells':           sheet.cells if sheet else {},
+            'updated_at':      sheet.updated_at if sheet else None,
+            'updated_by_name': (sheet.updated_by.get_full_name() or sheet.updated_by.username)
+                               if sheet and sheet.updated_by else '',
+            'term_name':       term.name if term else '',
+        }
+
+    def get(self, request, specialist_pk):
+        self._check(request, specialist_pk)
+        from .models import SpecialistWeeklySchedule
+        sheet = SpecialistWeeklySchedule.objects.filter(specialist_id=specialist_pk).select_related('updated_by').first()
+        return Response(self._payload(sheet))
+
+    def put(self, request, specialist_pk):
+        self._check(request, specialist_pk)
+        from .models import SpecialistWeeklySchedule
+        from apps.accounts.models import User
+        specialist = get_object_or_404(User, pk=specialist_pk)
+
+        shifts = request.data.get('shifts', 'morning')
+        if shifts not in SpecialistWeeklySchedule.Shifts.values:
+            return Response({'error': 'فترة غير معروفة'}, status=status.HTTP_400_BAD_REQUEST)
+        raw = request.data.get('cells') or {}
+        if not isinstance(raw, dict):
+            return Response({'error': 'صيغة الخانات غير صحيحة'}, status=status.HTTP_400_BAD_REQUEST)
+        allowed = _sheet_cell_keys()
+        cells = {}
+        for key, value in raw.items():
+            text = str(value or '').strip()[:SHEET_CELL_MAX]
+            if key in allowed and text:
+                cells[key] = text
+
+        sheet, _ = SpecialistWeeklySchedule.objects.update_or_create(
+            specialist=specialist,
+            defaults={'shifts': shifts, 'cells': cells, 'updated_by': request.user},
+        )
+        log_action(request, 'update', sheet, f'تعديل جدول الأخصائي: {specialist}')
+        return Response(self._payload(sheet))
+
 # ── الخطة الشهرية ─────────────────────────────────────────────────────────────
 from .models import Plan, PlanAttachment
 from .serializers import PlanSerializer, PlanAttachmentSerializer

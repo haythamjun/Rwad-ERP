@@ -576,6 +576,17 @@ export const shiftSessions = (shift: BusShiftType | '' | undefined | null): Sche
 export const scheduleTimeLabel = (start: string): string =>
   SCHEDULE_SHIFTS.flatMap(s => s.rows).find(r => r.start === start)?.label || start.slice(0, 5);
 
+export type ScheduleSheetShifts = BusShiftType | 'both';
+
+/** «جدولي» — الخانات: {"sunday|06:30": "نص"} */
+export interface SpecialistScheduleSheet {
+  shifts: ScheduleSheetShifts;
+  cells: Record<string, string>;
+  updated_at: string | null;
+  updated_by_name: string;
+  term_name: string;
+}
+
 export interface ScheduleSlot {
   id: number;
   student: number;

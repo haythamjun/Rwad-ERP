@@ -506,6 +506,36 @@ class StudentSchedule(models.Model):
         return f"{self.student.full_name} | {self.get_day_display()} {self.start_time} | {self.subject}"
 
 
+class SpecialistWeeklySchedule(models.Model):
+    """«جدولي» — جدول الأخصائي بشكل النموذج الورقي: خانات نص حر يعبّئها بنفسه.
+    الخانات: {"sunday|06:30": "نص"} — أوقات الجلسات فقط من SCHEDULE_SHIFTS."""
+
+    class Shifts(models.TextChoices):
+        MORNING = 'morning', 'صباحي'
+        EVENING = 'evening', 'مسائي'
+        BOTH    = 'both',    'الفترتان'
+
+    specialist = models.OneToOneField(
+        'accounts.User', on_delete=models.CASCADE,
+        related_name='weekly_schedule', verbose_name='الأخصائي',
+    )
+    shifts     = models.CharField(max_length=10, choices=Shifts.choices, default=Shifts.MORNING,
+                                  verbose_name='فترات العمل')
+    cells      = models.JSONField(default=dict, blank=True, verbose_name='خانات الجدول')
+    updated_by = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='آخر تعديل بواسطة',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'جدول أخصائي'
+        verbose_name_plural = 'جداول الأخصائيين'
+
+    def __str__(self):
+        return f"جدول {self.specialist}"
+
+
 # ── الخطة الشهرية ─────────────────────────────────────────────────────────────
 
 class Plan(models.Model):

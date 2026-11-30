@@ -31,6 +31,7 @@ from .views import (
     ScheduleBulkCreateView,
     ScheduleClassesView,
     SpecialistScheduleView,
+    SpecialistScheduleSheetView,
     MedicalProfileView,
     MedicalVisitListCreateView,
     MedicalVisitDetailView,
@@ -86,6 +87,8 @@ urlpatterns = [
     path('schedule/bulk/', ScheduleBulkCreateView.as_view(), name='schedule-bulk-create'),
     path('schedule/classes/', ScheduleClassesView.as_view(), name='schedule-classes'),
     path('schedule/specialist/<int:specialist_pk>/', SpecialistScheduleView.as_view(), name='schedule-specialist'),
+    path('schedule/specialist/<int:specialist_pk>/sheet/', SpecialistScheduleSheetView.as_view(), name='schedule-specialist-sheet'),
+    path('schedule/specialist/<int:specialist_pk>/sheet/', SpecialistScheduleSheetView.as_view(), name='schedule-specialist-sheet'),
     # الملف الطبي — لكل طالب
     path('students/<int:student_pk>/medical-profile/', MedicalProfileView.as_view(), name='medical-profile'),
     path('students/<int:student_pk>/medical-visits/', MedicalVisitListCreateView.as_view(), name='medical-visit-list'),
