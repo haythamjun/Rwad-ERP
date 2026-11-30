@@ -814,6 +814,9 @@ class QuarterlyPlan(models.Model):
     )
     start_date = models.DateField(verbose_name='تاريخ بدء الفصل')
     end_date   = models.DateField(verbose_name='تاريخ انتهاء الفصل')
+    # خانات النموذج الورقي «المعلومات الأولية»
+    report_date     = models.DateField(null=True, blank=True, verbose_name='تاريخ التقرير')
+    supervisor_name = models.CharField(max_length=150, blank=True, verbose_name='المشرفة التربوية')
     notes      = models.TextField(blank=True, verbose_name='ملاحظات')
     created_by = models.ForeignKey(
         'accounts.User', on_delete=models.SET_NULL,

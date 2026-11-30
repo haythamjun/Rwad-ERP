@@ -861,14 +861,16 @@ def _create_quarterly_goal(plan, rec):
 class QuarterlyPlanSerializer(serializers.ModelSerializer):
     student_name    = serializers.CharField(source='student.full_name', read_only=True)
     specialist_name = serializers.SerializerMethodField()
+    # قسم الأخصائي — لعنوان النموذج الورقي «الخطة الترمية الفردية لـ{القسم}»
+    specialist_department = serializers.CharField(source='specialist.department', read_only=True, default='')
     created_by_name = serializers.SerializerMethodField()
     goals           = QuarterlyPlanGoalSerializer(many=True, required=False)
 
     class Meta:
         model  = QuarterlyPlan
         fields = [
-            'id', 'student', 'student_name', 'specialist', 'specialist_name',
-            'start_date', 'end_date', 'notes', 'goals',
+            'id', 'student', 'student_name', 'specialist', 'specialist_name', 'specialist_department',
+            'start_date', 'end_date', 'report_date', 'supervisor_name', 'notes', 'goals',
             'created_by', 'created_by_name', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'created_by', 'created_at', 'updated_at']

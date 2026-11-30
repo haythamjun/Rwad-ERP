@@ -9,9 +9,10 @@ import {
   ArrowLeft, Edit, Trash2, Plus, Phone, Mail, MapPin,
   User, Users, Home, Paperclip, AlertCircle, Upload, FileText, X, CheckCircle,
   CalendarDays, Clock, XCircle, RotateCcw, CalendarClock, Stethoscope, Pill, ClipboardCheck, ListChecks, NotebookPen, FileHeart, CalendarRange,
-  Grid3x3,
+  Grid3x3, Printer,
 } from 'lucide-react';
-import { studentsApi, guardiansApi, familyApi, attachmentsApi, attendanceApi, scheduleApi, medicalApi, assessmentsApi, studentAssessmentsApi, plansApi, individualPlansApi, quarterlyPlansApi } from '@/lib/api';
+import { studentsApi, guardiansApi, familyApi, attachmentsApi, attendanceApi, scheduleApi, medicalApi, assessmentsApi, studentAssessmentsApi, plansApi, individualPlansApi, quarterlyPlansApi, siteSettingsApi, termsApi } from '@/lib/api';
+import { buildQuarterlyPlanHTML } from '@/lib/printQuarterlyPlan';
 import { useAuthStore } from '@/store/authStore';
 import { formatDate, STATUS_COLORS, mediaUrl } from '@/lib/utils';
 import { SCHEDULE_DAYS, shiftSessions, scheduleTimeLabel, canSeeConfidential } from '@/types';
@@ -345,6 +346,34 @@ export default function StudentDetailPage() {
     },
     onError: () => toast.error('حدث خطأ أثناء الحفظ'),
   });
+
+  // طباعة الخطة الفصلية بشكل النموذج الورقي — النافذة تُفتح فورًا (قبل الانتظار) حتى لا يحجبها المتصفح
+  const printQuarterlyPlan = async (plan: QuarterlyPlan) => {
+    const win = window.open('', '_blank', 'width=900,height=1000');
+    if (!win) { toast.error('يرجى السماح بفتح النوافذ المنبثقة في المتصفح'); return; }
+    win.document.write('<p style="font-family:sans-serif;text-align:center;margin-top:40px">جارٍ التجهيز…</p>');
+    try {
+      const [settings, terms] = await Promise.all([
+        queryClient.fetchQuery({ queryKey: ['site-settings'], queryFn: () => siteSettingsApi.get().then(r => r.data) }),
+        queryClient.fetchQuery({
+          queryKey: ['academic-terms', 'print'],
+          queryFn: () => termsApi.list().then(r => { const d = r.data; return Array.isArray(d) ? d : (d.results ?? []); }),
+        }).catch(() => []),
+      ]);
+      win.document.open();
+      win.document.write(buildQuarterlyPlanHTML({
+        plan,
+        centerName: settings?.center_name_ar || 'مركز رواد التأهيل',
+        logoUrl: mediaUrl(settings?.logo),
+        terms,
+      }));
+      win.document.close();
+      setTimeout(() => { win.focus(); win.print(); }, 700);
+    } catch {
+      win.close();
+      toast.error('تعذّر تجهيز الطباعة');
+    }
+  };
 
   // ── الملف الطبي ──────────────────────────────────────────────────────────
   const medicalEnabled = activeTab === 'medical' && !!canViewMedical;
@@ -1387,23 +1416,31 @@ export default function StudentDetailPage() {
           ) : (
             <div className="divide-y divide-gray-100">
               {quarterlyPlans.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => canEditQuarterlyPlans && setQuarterlyPlanModal({ open: true, plan: p })}
-                  className="w-full flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 hover:bg-gray-50 -mx-2 px-2 rounded-lg transition-colors text-right"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-800">
-                      {formatDate(p.start_date)} إلى {formatDate(p.end_date)}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {p.specialist_name ? `المختص: ${p.specialist_name}` : ''}
-                    </p>
-                  </div>
-                  <span className="badge text-xs bg-gray-100 text-gray-600 flex-shrink-0">
-                    {p.goals.length} هدف
-                  </span>
-                </button>
+                <div key={p.id} className="flex items-center gap-2 py-4 first:pt-0 last:pb-0">
+                  <button
+                    onClick={() => canEditQuarterlyPlans && setQuarterlyPlanModal({ open: true, plan: p })}
+                    className="flex-1 min-w-0 flex items-center justify-between gap-4 hover:bg-gray-50 -mx-2 px-2 py-1 rounded-lg transition-colors text-right"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-800">
+                        {formatDate(p.start_date)} إلى {formatDate(p.end_date)}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">
+                        {p.specialist_name ? `المختص: ${p.specialist_name}` : ''}
+                      </p>
+                    </div>
+                    <span className="badge text-xs bg-gray-100 text-gray-600 flex-shrink-0">
+                      {p.goals.length} هدف
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => printQuarterlyPlan(p)}
+                    className="btn-secondary py-1.5 px-3 text-xs flex-shrink-0"
+                    title="طباعة بشكل النموذج الورقي"
+                  >
+                    <Printer size={13} /> طباعة / PDF
+                  </button>
+                </div>
               ))}
             </div>
           )}

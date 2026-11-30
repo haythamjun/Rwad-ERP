@@ -57,6 +57,8 @@ export default function QuarterlyPlanModal({ plan, onClose, onSave, loading }: P
   const [startDate, setStartDate] = useState(plan?.start_date || '');
   const [endDate, setEndDate] = useState(plan?.end_date || '');
   const [notes, setNotes] = useState(plan?.notes || '');
+  const [reportDate, setReportDate] = useState(plan?.report_date || '');
+  const [supervisor, setSupervisor] = useState(plan?.supervisor_name || '');
   const [goals, setGoals] = useState<GoalRow[]>(() =>
     (plan?.goals || []).map(g => ({
       _key: `existing-${g.id}`,
@@ -85,7 +87,7 @@ export default function QuarterlyPlanModal({ plan, onClose, onSave, loading }: P
   });
   const [newDomainName, setNewDomainName] = useState('');
 
-  const dirty = useChangedSince({ specialist, startDate, endDate, notes, goals, domains });
+  const dirty = useChangedSince({ specialist, startDate, endDate, reportDate, supervisor, notes, goals, domains });
   const confirmLeave = useUnsavedChanges(dirty);
   const close = () => { if (confirmLeave()) onClose(); };
 
@@ -137,6 +139,8 @@ export default function QuarterlyPlanModal({ plan, onClose, onSave, loading }: P
       specialist: specialist || null,
       start_date: startDate,
       end_date: endDate,
+      report_date: reportDate || null,
+      supervisor_name: supervisor.trim(),
       notes,
       goals: goals
         .filter(g => g.goal_text.trim())
@@ -182,6 +186,18 @@ export default function QuarterlyPlanModal({ plan, onClose, onSave, loading }: P
             <div>
               <label className="form-label">تاريخ انتهاء الفصل</label>
               <input type="date" dir="ltr" className="form-input" value={endDate} onChange={e => setEndDate(e.target.value)} />
+            </div>
+          </div>
+
+          {/* خانات «المعلومات الأولية» في النموذج الورقي */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="form-label">تاريخ التقرير</label>
+              <input type="date" dir="ltr" className="form-input" value={reportDate} onChange={e => setReportDate(e.target.value)} />
+            </div>
+            <div>
+              <label className="form-label">المشرفة التربوية</label>
+              <input className="form-input" value={supervisor} maxLength={150} onChange={e => setSupervisor(e.target.value)} />
             </div>
           </div>
 

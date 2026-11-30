@@ -166,7 +166,7 @@ export default function SpecialistScheduleCard({ specialistId, specialistName, d
         th,td{border:1px solid #555;text-align:center;font-size:12px;padding:4px;height:46px;word-wrap:break-word}
         thead th{background:#e0ecf8;color:#1E3A5F;font-weight:800}
         th.day{background:#f5f5f5;width:80px}
-        td.tall{background:#f0f0f0;font-weight:800;font-size:15px;writing-mode:vertical-rl;width:44px}
+        td.tall{background:#f0f0f0;font-weight:800;font-size:15px;width:56px;line-height:1.6}
         .foot{display:flex;gap:48px;margin-top:14px;font-weight:700;font-size:14px}
       </style></head><body>${body}
       <script>window.addEventListener('load',function(){(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){window.focus();window.print();});});</script>
@@ -272,13 +272,13 @@ export default function SpecialistScheduleCard({ specialistId, specialistName, d
                           <th className="border border-gray-400 bg-gray-50 font-bold text-sm">{d.label}</th>
                           {L.first.map(r => input(d.value, r, d.label))}
                           {i === 0 && (
-                            <td rowSpan={SCHEDULE_DAYS.length} className="border border-gray-400 bg-gray-100 text-center font-extrabold text-gray-600 [writing-mode:vertical-rl]">
+                            <td rowSpan={SCHEDULE_DAYS.length} className="border border-gray-400 bg-gray-100 text-center font-extrabold text-gray-600 text-sm leading-6 px-1">
                               بريك
                             </td>
                           )}
                           {L.second.map(r => input(d.value, r, d.label))}
                           {i === 0 && (
-                            <td rowSpan={SCHEDULE_DAYS.length} className="border border-gray-400 bg-gray-100 text-center font-extrabold text-gray-600 [writing-mode:vertical-rl]">
+                            <td rowSpan={SCHEDULE_DAYS.length} className="border border-gray-400 bg-gray-100 text-center font-extrabold text-gray-600 text-sm leading-6 px-1">
                               أعمال مكتبية
                             </td>
                           )}

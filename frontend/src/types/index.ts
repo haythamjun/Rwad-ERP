@@ -807,8 +807,11 @@ export interface QuarterlyPlan {
   student_name: string;
   specialist?: number | null;
   specialist_name?: string | null;
+  specialist_department?: string | null;
   start_date: string;
   end_date: string;
+  report_date?: string | null;
+  supervisor_name?: string;
   notes?: string;
   goals: QuarterlyPlanGoal[];
   created_by?: number | null;
