@@ -31,16 +31,23 @@ export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Opt
   // المجالات بترتيب ظهورها، والأهداف داخل كل مجال بترتيبها
   const domains: string[] = [];
   for (const g of plan.goals) if (!domains.includes(g.domain)) domains.push(g.domain);
+  // كثير من الأخصائيين يكتبون عدة أهداف بخانة واحدة سطرًا تحت سطر — كل سطر يُطبع هدفًا مرقّمًا
   const goalRows = domains.map(domain => {
     const goals = plan.goals.filter(g => g.domain === domain).sort((a, b) => a.order - b.order);
-    return goals.map((g, i) => {
+    const lines: { text: string; subs: string }[] = [];
+    for (const g of goals) {
+      const parts = g.goal_text.split(/\r?\n/).map(t => t.trim()).filter(Boolean);
       const subs = (g.sub_goals || []).filter(s => s.text.trim());
       const subsHtml = subs.length
         ? `<ol class="subs">${subs.map(s => `<li>${esc(s.text)}</li>`).join('')}</ol>`
         : '';
-      return `<tr>${i === 0 ? `<td class="domain" rowspan="${goals.length}">${esc(domain)}</td>` : ''}`
-        + `<td class="num">${i + 1}</td><td class="goal">${esc(g.goal_text)}${subsHtml}</td></tr>`;
-    }).join('');
+      (parts.length ? parts : ['']).forEach((text, j, arr) =>
+        lines.push({ text, subs: j === arr.length - 1 ? subsHtml : '' }));
+    }
+    return lines.map((l, i) =>
+      `<tr>${i === 0 ? `<td class="domain" rowspan="${lines.length}">${esc(domain)}</td>` : ''}`
+      + `<td class="num">${i + 1}</td><td class="goal">${esc(l.text)}${l.subs}</td></tr>`,
+    ).join('');
   }).join('');
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -58,7 +65,8 @@ export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Opt
   table{width:100%;border-collapse:collapse}
   th,td{border:1px solid #555;padding:6px 8px;vertical-align:middle}
   .info caption{caption-side:top;background:#e0ecf8;color:#1E3A5F;font-weight:800;border:1px solid #555;border-bottom:0;padding:6px}
-  .info .lbl{background:#f5f5f5;font-weight:700;width:18%}
+  .info{table-layout:fixed}
+  .info .lbl{background:#f5f5f5;font-weight:700}
   h2{font-size:14px;margin:18px 0 8px}
   .goals th{background:#e0ecf8;color:#1E3A5F;font-weight:800;text-align:center}
   .goals .domain{width:18%;text-align:center;font-weight:800;background:#fafafa}
@@ -73,9 +81,10 @@ export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Opt
     <strong>${esc(centerName)}</strong>
   </div>
   <h1>الخطة الترمية الفردية${deptLabel ? ` ${esc(forDept(deptLabel))}` : ''}</h1>
-  <div class="term">${esc(term?.name || `${dmy(plan.start_date)} — ${dmy(plan.end_date)}`)}</div>
+  <div class="term">${term ? esc(term.name) : `من ${dmy(plan.start_date)} إلى ${dmy(plan.end_date)}`}</div>
 
   <table class="info">
+    <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
     <caption>المعلومات الأولية</caption>
     <tr><td class="lbl">اسم الطالب/ـة</td><td>${esc(plan.student_name)}</td>
         <td class="lbl">تاريخ التقرير</td><td>${dmy(plan.report_date)}</td></tr>

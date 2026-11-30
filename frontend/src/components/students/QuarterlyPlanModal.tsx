@@ -245,9 +245,9 @@ export default function QuarterlyPlanModal({ plan, onClose, onSave, loading }: P
                         <div key={g._key} className="bg-gray-50 rounded-lg p-2 space-y-2">
                           <div className="flex items-start gap-2">
                             <textarea
-                              rows={2}
-                              className="form-input resize-none text-sm flex-1"
-                              placeholder="نص الهدف..."
+                              rows={Math.min(10, Math.max(2, g.goal_text.split('\n').length))}
+                              className="form-input resize-y text-sm flex-1"
+                              placeholder="نص الهدف... (كل هدف بسطر)"
                               value={g.goal_text}
                               onChange={e => updateGoal(g._key, { goal_text: e.target.value })}
                             />
