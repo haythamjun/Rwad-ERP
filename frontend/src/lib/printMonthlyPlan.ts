@@ -1,6 +1,7 @@
 import { DEPARTMENTS } from '@/types';
 import type { SpecialistMonthlyPlanRow } from '@/types';
-import { esc, dmy, forDept } from './printQuarterlyPlan';
+import { esc, dmy } from './printQuarterlyPlan';
+import { planLabels } from './departmentLabels';
 
 export const toArabicDigits = (n: number | string) =>
   String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
@@ -20,6 +21,7 @@ interface Options {
 /** الخطة الشهرية للأخصائي بشكل النموذج الورقي: المجال | م | الأهداف + التواقيع */
 export function buildMonthlyPlanHTML(o: Options): string {
   const deptLabel = DEPARTMENTS.find(d => d.value === o.department)?.label;
+  const L = planLabels(o.department);
   const specialistTitle = deptLabel ? `أخصائي/ة ${deptLabel}` : 'الأخصائي/ة';
   // النموذج يُطبع بـ8 صفوف على الأقل — الفارغة تُعبّأ باليد لو طُبعت الخطة فاضية
   const filled = o.rows.filter(r => r.domain.trim() || r.goal.trim());
@@ -37,7 +39,7 @@ export function buildMonthlyPlanHTML(o: Options): string {
   }).join('');
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<title>${esc(`الخطة الشهرية (${o.number}) — ${o.studentName}`)}</title>
+<title>${esc(`${L.monthlyShort(o.number)} — ${o.studentName}`)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
   @page{size:A4;margin:14mm}
@@ -67,7 +69,7 @@ export function buildMonthlyPlanHTML(o: Options): string {
   </div>
 
   <table class="info">
-    <caption>الخطة الشهرية (${toArabicDigits(o.number)})${deptLabel ? ` ${esc(forDept(deptLabel))}` : ''}</caption>
+    <caption>${esc(L.monthlyTitle(o.number))}</caption>
     <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
     <tr><td class="lbl">اسم الطالب/ـة</td><td>${esc(o.studentName)}</td>
         <td class="lbl">من تاريخ — حتى</td><td>من ${dmy(o.startDate)} إلى ${dmy(o.endDate)}</td></tr>
@@ -77,7 +79,7 @@ export function buildMonthlyPlanHTML(o: Options): string {
   <h2>الأهداف المرجو تحقيقها من خلال الخطة العلاجية:</h2>
   <table class="goals">
     <colgroup><col style="width:22%"><col style="width:40px"><col></colgroup>
-    <thead><tr><th>المجال</th><th>م</th><th>الأهداف</th></tr></thead>
+    <thead><tr><th>${esc(L.domainCol)}</th><th>م</th><th>${esc(L.goalCol)}</th></tr></thead>
     <tbody>${body}</tbody>
   </table>
 

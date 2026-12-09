@@ -2349,3 +2349,55 @@ class SpecialistSessionLogView(APIView):
         log_action(request, 'update', None,
                    f'سجل الجلسات — {department} — {term.name if term else "بدون فصل"} — {saved} مستفيد')
         return Response(self._payload(specialist_pk, department, term))
+
+
+# ── تقييم العلاج الوظيفي — نفس صلاحيات خطط الأخصائي ───────────────────────────
+from .models import OTAssessment  # noqa: E402
+from .serializers import OTAssessmentSerializer  # noqa: E402
+
+
+class OTAssessmentListCreateView(generics.ListCreateAPIView):
+    serializer_class = OTAssessmentSerializer
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [CanEditQuarterlyPlans()]
+        return [CanViewQuarterlyPlans()]
+
+    def get_queryset(self):
+        qs = (OTAssessment.objects.filter(student_id=self.kwargs['student_pk'])
+              .select_related('student', 'specialist'))
+        return _scope_by_student(self.request.user, qs)
+
+    def perform_create(self, serializer):
+        student = get_object_or_404(Student, pk=self.kwargs['student_pk'])
+        _assert_student_in_scope(self.request.user, student)
+        user = self.request.user
+        specialist = serializer.validated_data.get('specialist')
+        if specialist is None and not user.is_admin:
+            specialist = user
+        obj = serializer.save(student=student, specialist=specialist, created_by=user)
+        log_action(self.request, 'create', obj, str(obj))
+
+
+class OTAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = OTAssessmentSerializer
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [CanViewQuarterlyPlans()]
+        return [CanEditQuarterlyPlans()]
+
+    def get_queryset(self):
+        qs = (OTAssessment.objects.filter(student_id=self.kwargs['student_pk'])
+              .select_related('student', 'specialist'))
+        return _scope_by_student(self.request.user, qs)
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        log_action(self.request, 'update', obj, str(obj))
+
+    def perform_destroy(self, instance):
+        log_action(self.request, 'delete', instance, str(instance))
+        instance.delete()

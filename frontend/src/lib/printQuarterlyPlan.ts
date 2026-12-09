@@ -15,7 +15,8 @@ export const esc = (s: string | null | undefined) =>
 export const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 
 /** «النطق واللغة» → «للنطق واللغة» */
-export const forDept = (label: string) => (label.startsWith('ال') ? `ل${label.slice(1)}` : `لـ${label}`);
+import { forDept, planLabels } from './departmentLabels';
+export { forDept };
 
 /** الفصل الدراسي الذي يقع فيه بدء الخطة — لعنوان النموذج */
 export function termForDate(terms: AcademicTerm[], iso: string): AcademicTerm | undefined {
@@ -25,6 +26,7 @@ export function termForDate(terms: AcademicTerm[], iso: string): AcademicTerm | 
 /** الخطة الفصلية بشكل النموذج الورقي: المعلومات الأولية + جدول المجال | م | الأهداف + التواقيع */
 export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Options): string {
   const deptLabel = DEPARTMENTS.find(d => d.value === plan.specialist_department)?.label;
+  const L = planLabels(plan.specialist_department);
   const term = termForDate(terms, plan.start_date);
   const specialistTitle = deptLabel ? `أخصائي/ة ${deptLabel}` : 'الأخصائي/ة';
 
@@ -80,14 +82,14 @@ export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Opt
     ${logoUrl ? `<img src="${esc(logoUrl)}" alt="">` : ''}
     <strong>${esc(centerName)}</strong>
   </div>
-  <h1>الخطة الترمية الفردية${deptLabel ? ` ${esc(forDept(deptLabel))}` : ''}</h1>
+  <h1>${esc(L.quarterlyTitle)}</h1>
   <div class="term">${term ? esc(term.name) : `من ${dmy(plan.start_date)} إلى ${dmy(plan.end_date)}`}</div>
 
   <table class="info">
     <colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>
     <caption>المعلومات الأولية</caption>
     <tr><td class="lbl">اسم الطالب/ـة</td><td>${esc(plan.student_name)}</td>
-        <td class="lbl">تاريخ التقرير</td><td>${dmy(plan.report_date)}</td></tr>
+        <td class="lbl">${esc(L.quarterlyDateLabel)}</td><td>${dmy(plan.report_date)}</td></tr>
     <tr><td class="lbl">${esc(specialistTitle)}</td><td>${esc(plan.specialist_name)}</td>
         <td class="lbl">المشرفة التربوية</td><td>${esc(plan.supervisor_name)}</td></tr>
     <tr><td class="lbl">مدة الخطة</td><td colspan="3">من ${dmy(plan.start_date)} إلى ${dmy(plan.end_date)}</td></tr>
@@ -95,7 +97,7 @@ export function buildQuarterlyPlanHTML({ plan, centerName, logoUrl, terms }: Opt
 
   <h2>الأهداف المرجو تحقيقها من خلال الخطة العلاجية:</h2>
   <table class="goals">
-    <thead><tr><th>المجال</th><th>م</th><th>الأهداف</th></tr></thead>
+    <thead><tr><th>${esc(L.domainCol)}</th><th>م</th><th>${esc(L.goalCol)}</th></tr></thead>
     <tbody>${goalRows || '<tr><td colspan="3" style="text-align:center;color:#888">لا توجد أهداف</td></tr>'}</tbody>
   </table>
 

@@ -1068,3 +1068,35 @@ class SpecialistMonthlyPlanSerializer(serializers.ModelSerializer):
         if start and end and end < start:
             raise serializers.ValidationError({'end_date': 'تاريخ النهاية قبل تاريخ البداية'})
         return attrs
+
+
+# ── تقييم العلاج الوظيفي ───────────────────────────────────────────────────────
+import json as _json  # noqa: E402
+from .models import OTAssessment  # noqa: E402
+
+OT_DATA_MAX_BYTES = 100_000
+
+
+class OTAssessmentSerializer(serializers.ModelSerializer):
+    student_name    = serializers.CharField(source='student.full_name', read_only=True)
+    specialist_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = OTAssessment
+        fields = [
+            'id', 'student', 'student_name', 'assessment_date', 'specialist', 'specialist_name',
+            'lang', 'data', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'student', 'created_at', 'updated_at']
+
+    def get_specialist_name(self, obj):
+        if obj.specialist:
+            return obj.specialist.get_full_name() or obj.specialist.username
+        return None
+
+    def validate_data(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError('صيغة الإجابات غير صحيحة')
+        if len(_json.dumps(value, ensure_ascii=False).encode('utf-8')) > OT_DATA_MAX_BYTES:
+            raise serializers.ValidationError('حجم الإجابات أكبر من المسموح')
+        return value

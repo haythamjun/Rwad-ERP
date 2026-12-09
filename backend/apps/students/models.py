@@ -985,6 +985,40 @@ class SessionLog(models.Model):
         return f'سجل جلسات {self.student.full_name} — {self.get_department_display()}'
 
 
+class OTAssessment(models.Model):
+    """تقييم العلاج الوظيفي للأطفال (Occupational therapy pediatric assessment).
+    الإجابات في data بمفاتيح ثابتة لا تعتمد على اللغة — النموذج يُعرض ويُطبع بالعربي أو الإنجليزي."""
+    class Lang(models.TextChoices):
+        AR = 'ar', 'عربي'
+        EN = 'en', 'English'
+
+    student         = models.ForeignKey(
+        Student, on_delete=models.CASCADE,
+        related_name='ot_assessments', verbose_name='المستفيد',
+    )
+    assessment_date = models.DateField(verbose_name='تاريخ التقييم')
+    specialist      = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='ot_assessments', verbose_name='الأخصائي',
+    )
+    lang            = models.CharField(max_length=2, choices=Lang.choices, default=Lang.AR, verbose_name='لغة النموذج')
+    data            = models.JSONField(default=dict, blank=True, verbose_name='الإجابات')
+    created_by      = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='أُنشئ بواسطة',
+    )
+    created_at      = models.DateTimeField(auto_now_add=True)
+    updated_at      = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'تقييم علاج وظيفي'
+        verbose_name_plural = 'تقييمات العلاج الوظيفي'
+        ordering            = ['-assessment_date', '-id']
+
+    def __str__(self):
+        return f'تقييم علاج وظيفي — {self.student.full_name} — {self.assessment_date}'
+
+
 # ── الملف الطبي ───────────────────────────────────────────────────────────────
 
 class StudentMedicalProfile(models.Model):

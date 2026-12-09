@@ -54,6 +54,8 @@ from .views import (
     SpecialistMonthlyPlanListCreateView,
     SpecialistMonthlyPlanDetailView,
     SpecialistMonthlyReportView,
+    OTAssessmentListCreateView,
+    OTAssessmentDetailView,
     StudentSpecialistAssignmentsView,
 )
 
@@ -125,6 +127,8 @@ urlpatterns = [
     path('students/<int:student_pk>/specialist-monthly-plans/', SpecialistMonthlyPlanListCreateView.as_view(), name='specialist-monthly-plan-list'),
     path('students/<int:student_pk>/specialist-monthly-plans/<int:pk>/', SpecialistMonthlyPlanDetailView.as_view(), name='specialist-monthly-plan-detail'),
     path('students/<int:student_pk>/specialist-monthly-plans/<int:plan_pk>/report/', SpecialistMonthlyReportView.as_view(), name='specialist-monthly-report'),
+    path('students/<int:student_pk>/ot-assessments/', OTAssessmentListCreateView.as_view(), name='ot-assessment-list'),
+    path('students/<int:student_pk>/ot-assessments/<int:pk>/', OTAssessmentDetailView.as_view(), name='ot-assessment-detail'),
     # الخطة الفصلية — قائمة شاملة عبر كل الطلاب
     path('quarterly-plans/', QuarterlyPlanListCreateView.as_view(), name='quarterly-plan-global'),
     # تكليفات الأخصائيين — لكل طالب

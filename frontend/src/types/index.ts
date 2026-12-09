@@ -1199,6 +1199,20 @@ export interface SpecialistMonthlyReport {
   updated_by_name: string;
 }
 
+// ── تقييم العلاج الوظيفي للأطفال ─────────────────────────────────────────────
+export interface OTAssessment {
+  id: number;
+  student: number;
+  student_name: string;
+  assessment_date: string;
+  specialist: number | null;
+  specialist_name: string;
+  lang: 'ar' | 'en';
+  data: Record<string, string | string[]>;
+  created_at: string;
+  updated_at: string;
+}
+
 // ── سجل الجلسات — 36 خانة لكل مستفيد بكل قسم ─────────────────────────────────
 export type SessionType = 'basic' | 'comp' | 'absent' | 'remote' | 'holiday';
 

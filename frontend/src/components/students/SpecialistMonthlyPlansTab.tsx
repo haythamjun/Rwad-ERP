@@ -8,7 +8,7 @@ import { siteSettingsApi, specialistMonthlyPlansApi } from '@/lib/api';
 import { mediaUrl } from '@/lib/utils';
 import { useUnsavedChanges, UNSAVED_MESSAGE } from '@/lib/useUnsavedChanges';
 import { buildMonthlyPlanHTML, toArabicDigits } from '@/lib/printMonthlyPlan';
-import { forDept } from '@/lib/printQuarterlyPlan';
+import { forDept, planLabels } from '@/lib/departmentLabels';
 import { DEPARTMENTS } from '@/types';
 import type {
   Department, SiteSettings, SpecialistMonthlyPlan, SpecialistMonthlyPlanRow, StudentSpecialistAssignment, User,
@@ -62,6 +62,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
   };
   const [department, setDepartment] = useState<Department>(initialDept);
   const deptLabel = DEPARTMENTS.find(d => d.value === department)?.label || '';
+  const L = planLabels(department);
   const assignedName = assignments.find(a => a.department === department)?.specialist_name || '';
 
   const { data: plans = [], isLoading } = useQuery<SpecialistMonthlyPlan[]>({
@@ -132,7 +133,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
       setForm(fromPlan(saved));
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: ['specialist-monthly-plans', studentId, department] });
-      toast.success(`تم حفظ الخطة الشهرية (${toArabicDigits(saved.number)})`);
+      toast.success(`تم حفظ ${L.monthlyShort(saved.number)}`);
     },
     onError: (e) => toast.error(apiError(e, 'حدث خطأ أثناء الحفظ')),
   });
@@ -245,7 +246,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
               <thead>
                 <tr>
                   <th colSpan={4} className={`${cell} bg-[#e0ecf8] text-[#1E3A5F] font-extrabold text-base py-2`}>
-                    الخطة الشهرية ({toArabicDigits(form.number)}) {deptLabel && forDept(deptLabel)}
+                    {L.monthlyTitle(form.number)}
                   </th>
                 </tr>
               </thead>
@@ -275,9 +276,9 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
                 <colgroup><col className="w-[24%]" /><col className="w-12" /><col /><col className="w-10" /></colgroup>
                 <thead>
                   <tr className="bg-[#e0ecf8] text-[#1E3A5F]">
-                    <th className={`${cell} py-2 font-extrabold`}>المجال</th>
+                    <th className={`${cell} py-2 font-extrabold`}>{L.domainCol}</th>
                     <th className={`${cell} py-2 font-extrabold`}>م</th>
-                    <th className={`${cell} py-2 font-extrabold`}>الأهداف</th>
+                    <th className={`${cell} py-2 font-extrabold`}>{L.goalCol}</th>
                     <th className={`${cell}`} aria-label="حذف" />
                   </tr>
                 </thead>
@@ -285,7 +286,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
                   {form.rows.map((r, i) => (
                     <tr key={i}>
                       <td className={`${cell} p-0`}>
-                        <input className={`${field} font-semibold text-center`} aria-label={`المجال ${i + 1}`} disabled={!canEdit}
+                        <input className={`${field} font-semibold text-center`} aria-label={`${L.domainCol} ${i + 1}`} disabled={!canEdit}
                           value={r.domain} maxLength={150} onChange={(e) => setRow(i, { domain: e.target.value })} />
                       </td>
                       <td className={`${cell} text-center font-bold`}>{i + 1}</td>
@@ -322,7 +323,7 @@ export default function SpecialistMonthlyPlansTab({ studentId, studentName, assi
               {canEdit && isLatest && (
                 <button
                   className="py-1.5 px-3 text-xs rounded-lg text-red-600 hover:bg-red-50 flex items-center gap-1"
-                  onClick={() => window.confirm(`حذف الخطة الشهرية (${toArabicDigits(form.number)}) وتقريرها الشهري إن وُجد؟ لا يمكن التراجع.`) && deleteMutation.mutate(form.id!)}
+                  onClick={() => window.confirm(`حذف ${L.monthlyShort(form.number)} وتقريرها الشهري إن وُجد؟ لا يمكن التراجع.`) && deleteMutation.mutate(form.id!)}
                 >
                   <Trash2 size={13} /> حذف الخطة
                 </button>

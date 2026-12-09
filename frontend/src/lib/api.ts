@@ -356,6 +356,14 @@ export const specialistMonthlyPlansApi = {
     api.put(`/students/${studentId}/specialist-monthly-plans/${planId}/report/`, data),
 };
 
+// تقييم العلاج الوظيفي للأطفال — نموذج ثنائي اللغة
+export const otAssessmentsApi = {
+  list:   (studentId: number) => api.get(`/students/${studentId}/ot-assessments/`),
+  create: (studentId: number, data: unknown) => api.post(`/students/${studentId}/ot-assessments/`, data),
+  update: (studentId: number, id: number, data: unknown) => api.patch(`/students/${studentId}/ot-assessments/${id}/`, data),
+  delete: (studentId: number, id: number) => api.delete(`/students/${studentId}/ot-assessments/${id}/`),
+};
+
 export const quarterlyPlansApi = {
   list:   (studentId: number) => api.get(`/students/${studentId}/quarterly-plans/`),
   detail: (studentId: number, id: number) => api.get(`/students/${studentId}/quarterly-plans/${id}/`),
