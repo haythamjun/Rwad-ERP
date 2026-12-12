@@ -254,6 +254,11 @@ export const scheduleApi = {
     api.get(`/schedule/specialist/${specialistId}/session-log/`, { params: { department, term: term || undefined } }),
   saveSessionLog: (specialistId: number, data: unknown) =>
     api.put(`/schedule/specialist/${specialistId}/session-log/`, data),
+  // نموذج المتابعة اليومية — ورقة لكل مستفيد بنفس القسم والفصل
+  dailyFollowUp:     (specialistId: number, department: string, term = '') =>
+    api.get(`/schedule/specialist/${specialistId}/daily-followup/`, { params: { department, term: term || undefined } }),
+  saveDailyFollowUp: (specialistId: number, data: unknown) =>
+    api.put(`/schedule/specialist/${specialistId}/daily-followup/`, data),
 };
 
 // ─────────────────────────────────────────────

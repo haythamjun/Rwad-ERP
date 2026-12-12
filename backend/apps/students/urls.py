@@ -33,6 +33,7 @@ from .views import (
     SpecialistScheduleView,
     SpecialistScheduleSheetView,
     SpecialistSessionLogView,
+    SpecialistDailyFollowUpView,
     MedicalProfileView,
     MedicalVisitListCreateView,
     MedicalVisitDetailView,
@@ -95,6 +96,7 @@ urlpatterns = [
     path('schedule/specialist/<int:specialist_pk>/', SpecialistScheduleView.as_view(), name='schedule-specialist'),
     path('schedule/specialist/<int:specialist_pk>/sheet/', SpecialistScheduleSheetView.as_view(), name='schedule-specialist-sheet'),
     path('schedule/specialist/<int:specialist_pk>/session-log/', SpecialistSessionLogView.as_view(), name='specialist-session-log'),
+    path('schedule/specialist/<int:specialist_pk>/daily-followup/', SpecialistDailyFollowUpView.as_view(), name='specialist-daily-followup'),
     # الملف الطبي — لكل طالب
     path('students/<int:student_pk>/medical-profile/', MedicalProfileView.as_view(), name='medical-profile'),
     path('students/<int:student_pk>/medical-visits/', MedicalVisitListCreateView.as_view(), name='medical-visit-list'),

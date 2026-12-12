@@ -1241,6 +1241,31 @@ export interface SessionLogRow {
   updated_at: string | null;
 }
 
+// ── نموذج المتابعة اليومية ──────────────────────────────────────────────────
+export type FollowUpResponse = 'response' | 'no_response' | '';
+
+export interface DailyFollowUpRow {
+  date: string;
+  treatment: string;
+  response: FollowUpResponse;
+}
+
+export interface DailyFollowUpStudent {
+  student: number;
+  student_name: string;
+  file_number: string;
+  study_shift: BusShiftType;
+  rows: DailyFollowUpRow[];
+  updated_at: string | null;
+}
+
+export interface DailyFollowUpResponse {
+  term: number | null;
+  terms: { id: number; name: string; start_date: string; end_date: string }[];
+  has_unassigned: boolean;
+  students: DailyFollowUpStudent[];
+}
+
 export interface SessionLogResponse {
   term: number | null;
   terms: { id: number; name: string; start_date: string; end_date: string }[];

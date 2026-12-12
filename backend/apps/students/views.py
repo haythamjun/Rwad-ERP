@@ -2351,6 +2351,87 @@ class SpecialistSessionLogView(APIView):
         return Response(self._payload(specialist_pk, department, term))
 
 
+# ── نموذج المتابعة اليومية — أسفل سجل الجلسات، نفس النطاق والفصل ──────────────
+from .models import DailyFollowUp  # noqa: E402
+
+
+def _clean_followup_rows(raw):
+    rows = []
+    for r in (raw if isinstance(raw, list) else [])[:DailyFollowUp.MAX_ROWS]:
+        if not isinstance(r, dict):
+            continue
+        try:
+            d = _dt.date.fromisoformat(str(r.get('date') or '')[:10]).isoformat()
+        except ValueError:
+            d = ''
+        treatment = str(r.get('treatment') or '').strip()[:500]
+        response = r.get('response') if r.get('response') in DailyFollowUp.RESPONSES else ''
+        if d or treatment or response:
+            rows.append({'date': d, 'treatment': treatment, 'response': response})
+    return rows
+
+
+class SpecialistDailyFollowUpView(SpecialistSessionLogView):
+    """GET /api/schedule/specialist/<id>/daily-followup/?department=&term=
+    PUT نفس الرابط {department, term, student, rows} — يحفظ ورقة مستفيد واحد.
+    للمختص نفسه وللمدير فقط، ولمستفيدي الأخصائي بالقسم فقط."""
+
+    @staticmethod
+    def _sheets(students, department, term):
+        qs = DailyFollowUp.objects.filter(student__in=students, department=department)
+        return qs.filter(term=term) if term else qs.filter(term__isnull=True)
+
+    def _payload(self, specialist_pk, department, term):
+        from apps.core.models import AcademicTerm
+        students = list(self._caseload(specialist_pk, department))
+        sheets = {}
+        for s in self._sheets(students, department, term).order_by('-updated_at'):
+            sheets.setdefault(s.student_id, s)
+        return {
+            'term':  term.id if term else None,
+            'terms': [{'id': t.id, 'name': t.name, 'start_date': t.start_date, 'end_date': t.end_date}
+                      for t in AcademicTerm.objects.order_by('-start_date')],
+            'has_unassigned': DailyFollowUp.objects.filter(
+                student__in=students, department=department, term__isnull=True).exists(),
+            'students': [{
+                'student':      s.id,
+                'student_name': s.full_name,
+                'file_number':  s.file_number,
+                'study_shift':  s.study_shift or 'morning',
+                'rows':         _clean_followup_rows(sheets[s.id].rows) if s.id in sheets else [],
+                'updated_at':   sheets[s.id].updated_at if s.id in sheets else None,
+            } for s in students],
+        }
+
+    def put(self, request, specialist_pk):
+        self._check(request, specialist_pk)
+        department = self._department(request)
+        if not department:
+            return Response({'error': 'قسم غير معروف'}, status=status.HTTP_400_BAD_REQUEST)
+        term, error = self._term(request)
+        if error:
+            return Response({'error': error}, status=status.HTTP_400_BAD_REQUEST)
+        rows = request.data.get('rows')
+        if not isinstance(rows, list):
+            return Response({'error': 'صيغة النموذج غير صحيحة'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            student_id = int(request.data.get('student'))
+        except (TypeError, ValueError):
+            return Response({'error': 'المستفيد مطلوب'}, status=status.HTTP_400_BAD_REQUEST)
+        students = list(self._caseload(specialist_pk, department))
+        student = next((s for s in students if s.id == student_id), None)
+        if not student:
+            return Response({'error': 'المستفيد ليس في عهدة الأخصائي بهذا القسم'}, status=status.HTTP_400_BAD_REQUEST)
+        sheet = (self._sheets([student], department, term).order_by('-updated_at').first()
+                 or DailyFollowUp(student=student, department=department, term=term))
+        sheet.rows = _clean_followup_rows(rows)
+        sheet.updated_by = request.user
+        sheet.save()
+        log_action(request, 'update', None,
+                   f'المتابعة اليومية — {student.full_name} — {department} — {term.name if term else "بدون فصل"}')
+        return Response(self._payload(specialist_pk, department, term))
+
+
 # ── تقييم العلاج الوظيفي — نفس صلاحيات خطط الأخصائي ───────────────────────────
 from .models import OTAssessment  # noqa: E402
 from .serializers import OTAssessmentSerializer  # noqa: E402

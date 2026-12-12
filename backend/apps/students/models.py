@@ -985,6 +985,37 @@ class SessionLog(models.Model):
         return f'سجل جلسات {self.student.full_name} — {self.get_department_display()}'
 
 
+class DailyFollowUp(models.Model):
+    """نموذج المتابعة اليومية — ورقة لكل مستفيد بكل قسم بكل فصل دراسي.
+    الصفوف: [{"date": "2026-09-01"|"", "treatment": "...", "response": "response"|"no_response"|""}]."""
+    MAX_ROWS = 200
+    RESPONSES = ('response', 'no_response')
+
+    student    = models.ForeignKey(
+        Student, on_delete=models.CASCADE,
+        related_name='daily_followups', verbose_name='المستفيد',
+    )
+    department = models.CharField(max_length=10, choices=Department.choices, verbose_name='القسم')
+    term       = models.ForeignKey(
+        'core.AcademicTerm', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='daily_followups', verbose_name='الفصل الدراسي',
+    )
+    rows       = models.JSONField(default=list, blank=True, verbose_name='الصفوف')
+    updated_by = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='آخر تعديل بواسطة',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'متابعة يومية'
+        verbose_name_plural = 'نماذج المتابعة اليومية'
+        # التفرّد (مستفيد، قسم، فصل) يُضمن بالكود — مثل سجل الجلسات
+
+    def __str__(self):
+        return f'متابعة يومية {self.student.full_name} — {self.get_department_display()}'
+
+
 class OTAssessment(models.Model):
     """تقييم العلاج الوظيفي للأطفال (Occupational therapy pediatric assessment).
     الإجابات في data بمفاتيح ثابتة لا تعتمد على اللغة — النموذج يُعرض ويُطبع بالعربي أو الإنجليزي."""
