@@ -369,6 +369,14 @@ export const otAssessmentsApi = {
   delete: (studentId: number, id: number) => api.delete(`/students/${studentId}/ot-assessments/${id}/`),
 };
 
+// استمارة تقييم العلاج الطبيعي — نفس شكل تقييم العلاج الوظيفي
+export const ptEvaluationsApi = {
+  list:   (studentId: number) => api.get(`/students/${studentId}/pt-evaluations/`),
+  create: (studentId: number, data: unknown) => api.post(`/students/${studentId}/pt-evaluations/`, data),
+  update: (studentId: number, id: number, data: unknown) => api.patch(`/students/${studentId}/pt-evaluations/${id}/`, data),
+  delete: (studentId: number, id: number) => api.delete(`/students/${studentId}/pt-evaluations/${id}/`),
+};
+
 export const quarterlyPlansApi = {
   list:   (studentId: number) => api.get(`/students/${studentId}/quarterly-plans/`),
   detail: (studentId: number, id: number) => api.get(`/students/${studentId}/quarterly-plans/${id}/`),

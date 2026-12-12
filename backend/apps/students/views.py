@@ -2440,6 +2440,7 @@ from .serializers import OTAssessmentSerializer  # noqa: E402
 class OTAssessmentListCreateView(generics.ListCreateAPIView):
     serializer_class = OTAssessmentSerializer
     pagination_class = None
+    model = OTAssessment
 
     def get_permissions(self):
         if self.request.method == 'POST':
@@ -2447,7 +2448,7 @@ class OTAssessmentListCreateView(generics.ListCreateAPIView):
         return [CanViewQuarterlyPlans()]
 
     def get_queryset(self):
-        qs = (OTAssessment.objects.filter(student_id=self.kwargs['student_pk'])
+        qs = (self.model.objects.filter(student_id=self.kwargs['student_pk'])
               .select_related('student', 'specialist'))
         return _scope_by_student(self.request.user, qs)
 
@@ -2464,6 +2465,7 @@ class OTAssessmentListCreateView(generics.ListCreateAPIView):
 
 class OTAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = OTAssessmentSerializer
+    model = OTAssessment
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -2471,7 +2473,7 @@ class OTAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
         return [CanEditQuarterlyPlans()]
 
     def get_queryset(self):
-        qs = (OTAssessment.objects.filter(student_id=self.kwargs['student_pk'])
+        qs = (self.model.objects.filter(student_id=self.kwargs['student_pk'])
               .select_related('student', 'specialist'))
         return _scope_by_student(self.request.user, qs)
 
@@ -2482,3 +2484,18 @@ class OTAssessmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, instance):
         log_action(self.request, 'delete', instance, str(instance))
         instance.delete()
+
+
+# ── تقييم العلاج الطبيعي — نفس منطق تقييم العلاج الوظيفي بجدول مستقل ──────────
+from .models import PTEvaluation  # noqa: E402
+from .serializers import PTEvaluationSerializer  # noqa: E402
+
+
+class PTEvaluationListCreateView(OTAssessmentListCreateView):
+    serializer_class = PTEvaluationSerializer
+    model = PTEvaluation
+
+
+class PTEvaluationDetailView(OTAssessmentDetailView):
+    serializer_class = PTEvaluationSerializer
+    model = PTEvaluation

@@ -9,9 +9,9 @@ import {
   ArrowLeft, Edit, Trash2, Plus, Phone, Mail, MapPin,
   User, Users, Home, Paperclip, AlertCircle, Upload, FileText, X, CheckCircle,
   CalendarDays, Clock, XCircle, RotateCcw, CalendarClock, Stethoscope, Pill, ClipboardCheck, ListChecks, NotebookPen, FileHeart, CalendarRange,
-  Grid3x3, Printer, CalendarCheck, FileBarChart, Hand,
+  Grid3x3, Printer, CalendarCheck, FileBarChart, Hand, Activity,
 } from 'lucide-react';
-import { studentsApi, guardiansApi, familyApi, attachmentsApi, attendanceApi, scheduleApi, medicalApi, assessmentsApi, studentAssessmentsApi, plansApi, individualPlansApi, quarterlyPlansApi, siteSettingsApi, termsApi } from '@/lib/api';
+import { studentsApi, guardiansApi, familyApi, attachmentsApi, attendanceApi, scheduleApi, medicalApi, assessmentsApi, studentAssessmentsApi, plansApi, individualPlansApi, quarterlyPlansApi, otAssessmentsApi, ptEvaluationsApi, siteSettingsApi, termsApi } from '@/lib/api';
 import { buildQuarterlyPlanHTML } from '@/lib/printQuarterlyPlan';
 import { useAuthStore } from '@/store/authStore';
 import { formatDate, STATUS_COLORS, mediaUrl } from '@/lib/utils';
@@ -37,11 +37,13 @@ import IndividualPlanModal from '@/components/students/IndividualPlanModal';
 import QuarterlyPlanModal from '@/components/students/QuarterlyPlanModal';
 import SpecialistMonthlyPlansTab from '@/components/students/SpecialistMonthlyPlansTab';
 import SpecialistMonthlyReportsTab from '@/components/students/SpecialistMonthlyReportsTab';
-import OTAssessmentTab from '@/components/students/OTAssessmentTab';
+import AssessmentTab from '@/components/students/AssessmentTab';
+import { OT_FORM } from '@/lib/otAssessmentSchema';
+import { PT_FORM, ptPrefill } from '@/lib/ptEvaluationSchema';
 import SpecialistAssignmentsCard from '@/components/students/SpecialistAssignmentsCard';
 
-type StudentTab = 'info' | 'guardians' | 'family' | 'attachments' | 'attendance' | 'schedule' | 'medical' | 'assessments' | 'plans' | 'individual_plans' | 'quarterly_plans' | 'monthly_plans' | 'monthly_reports' | 'ot_assessment';
-const STUDENT_TABS: StudentTab[] = ['info', 'guardians', 'family', 'attachments', 'attendance', 'schedule', 'medical', 'assessments', 'plans', 'individual_plans', 'quarterly_plans', 'monthly_plans', 'monthly_reports', 'ot_assessment'];
+type StudentTab = 'info' | 'guardians' | 'family' | 'attachments' | 'attendance' | 'schedule' | 'medical' | 'assessments' | 'plans' | 'individual_plans' | 'quarterly_plans' | 'monthly_plans' | 'monthly_reports' | 'ot_assessment' | 'pt_evaluation';
+const STUDENT_TABS: StudentTab[] = ['info', 'guardians', 'family', 'attachments', 'attendance', 'schedule', 'medical', 'assessments', 'plans', 'individual_plans', 'quarterly_plans', 'monthly_plans', 'monthly_reports', 'ot_assessment', 'pt_evaluation'];
 
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -588,6 +590,7 @@ export default function StudentDetailPage() {
           ...(canViewQuarterlyPlans ? [{ key: 'monthly_plans', label: 'الخطة الشهرية', icon: CalendarCheck }] : []),
           ...(canViewQuarterlyPlans ? [{ key: 'monthly_reports', label: 'التقرير الشهري', icon: FileBarChart }] : []),
           ...(canViewQuarterlyPlans ? [{ key: 'ot_assessment', label: 'تقييم العلاج الوظيفي', icon: Hand }] : []),
+          ...(canViewQuarterlyPlans ? [{ key: 'pt_evaluation', label: 'تقييم العلاج الطبيعي', icon: Activity }] : []),
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -1474,7 +1477,34 @@ export default function StudentDetailPage() {
       )}
 
       {activeTab === 'ot_assessment' && canViewQuarterlyPlans && (
-        <OTAssessmentTab
+        <AssessmentTab
+          def={OT_FORM}
+          api={otAssessmentsApi}
+          cacheKey="ot-assessments"
+          heading="تقييم العلاج الوظيفي"
+          emptyText="لا يوجد تقييم علاج وظيفي لهذا الطالب بعد"
+          icon={Hand}
+          department="ot"
+          defaultLang="ar"
+          studentId={Number(id)}
+          studentName={student.full_name}
+          assignments={student.specialist_assignments || []}
+          currentUser={user}
+          canEdit={!!canEditQuarterlyPlans}
+        />
+      )}
+
+      {activeTab === 'pt_evaluation' && canViewQuarterlyPlans && (
+        <AssessmentTab
+          def={PT_FORM}
+          api={ptEvaluationsApi}
+          cacheKey="pt-evaluations"
+          heading="تقييم العلاج الطبيعي"
+          emptyText="لا يوجد تقييم علاج طبيعي لهذا الطالب بعد"
+          icon={Activity}
+          department="pt"
+          defaultLang="en"
+          prefill={() => ptPrefill(student)}
           studentId={Number(id)}
           studentName={student.full_name}
           assignments={student.specialist_assignments || []}

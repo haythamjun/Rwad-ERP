@@ -5,22 +5,33 @@ export type OTLang = 'ar' | 'en';
 export interface T { en: string; ar: string }
 export interface Opt { value: string; label: T }
 
-export type OTField =
-  | { kind: 'text'; key: string; label: T; multiline?: boolean }
+// المحرّك مشترك بين نماذج التقييم (العلاج الوظيفي، العلاج الطبيعي، …)
+export type OTField = (
+  | { kind: 'text'; key: string; label: T; multiline?: boolean; input?: 'date' }
   /** اختيار متعدد — otherKey: خانة نص تظهر عند اختيار «أخرى» */
   | { kind: 'checks'; key: string; label?: T; options: Opt[]; otherKey?: string; columns?: number }
-  /** اختيار واحد */
-  | { kind: 'choice'; key: string; label: T; options: Opt[] }
-  /** صفوف تقييم (ضعيف/مقبول/جيد أو نعم/لا) — المفتاح لكل صف */
-  | { kind: 'ratings'; scale: 'pfg' | 'yn'; rows: Opt[] }
+  /** اختيار واحد — otherKey: خانة نص تظهر عند اختيار إحدى قيم otherOn (افتراضيًا «other») */
+  | { kind: 'choice'; key: string; label: T; options: Opt[]; otherKey?: string; otherOn?: string[] }
+  /** صفوف تقييم (ضعيف/مقبول/جيد أو نعم/لا أو options مخصصة) — المفتاح لكل صف */
+  | { kind: 'ratings'; scale?: 'pfg' | 'yn'; options?: Opt[]; rows: Opt[] }
   /** جدول خانات نص: صفوف × أعمدة — المفتاح `${key}.${row}.${col}` */
   | { kind: 'grid'; key: string; rows: Opt[]; cols: Opt[]; corner?: T }
   /** صف واحد من خانات النص — المفتاح `${key}.${col}` */
-  | { kind: 'textRow'; key: string; cols: Opt[] }
+  | { kind: 'textRow'; key: string; cols: Opt[]; multiline?: boolean }
   /** تقييم يمين/يسار لكل صف — المفتاح `${key}.${row}.right|left` */
-  | { kind: 'sideRatings'; key: string; rows: Opt[] };
+  | { kind: 'sideRatings'; key: string; rows: Opt[] }
+) & { /** ملاحظة صغيرة تحت الحقل (مفتاح التدرّج مثلًا) */ hint?: T };
 
 export interface OTSection { key: string; title: T; fields: OTField[] }
+
+/** تعريف نموذج تقييم كامل */
+export interface AssessmentDef {
+  title: T;
+  therapist: T;
+  /** السطر الثاني بالتوقيعات أسفل الورقة */
+  secondSign: T;
+  sections: OTSection[];
+}
 
 export type OTData = Record<string, string | string[]>;
 
@@ -242,7 +253,13 @@ export const OT_SECTIONS: OTSection[] = [
   },
 ];
 
+export const OT_FORM: AssessmentDef = {
+  title: OT_TITLE, therapist: OT_UI.therapist, secondSign: OT_UI.supervisor, sections: OT_SECTIONS,
+};
+
 export const tr = (x: T, lang: OTLang) => x[lang];
+export const scaleOf = (f: { scale?: 'pfg' | 'yn'; options?: Opt[] }) => f.options || (f.scale === 'yn' ? YN : PFG);
+export const showsOther = (f: { otherOn?: string[] }, v: string) => !!v && (f.otherOn || ['other']).includes(v);
 export const strVal = (d: OTData, key: string) => (typeof d[key] === 'string' ? (d[key] as string) : '');
 export const listVal = (d: OTData, key: string) => (Array.isArray(d[key]) ? (d[key] as string[]) : []);
 

@@ -2,11 +2,12 @@
 
 import { cn } from '@/lib/utils';
 import {
-  OT_SECTIONS, OT_UI, PFG, YN, SIDES, tr, strVal, listVal,
+  OT_UI, PFG, SIDES, tr, strVal, listVal, scaleOf, showsOther,
 } from '@/lib/otAssessmentSchema';
-import type { OTData, OTField, OTLang } from '@/lib/otAssessmentSchema';
+import type { OTData, OTField, OTLang, OTSection } from '@/lib/otAssessmentSchema';
 
 interface Props {
+  sections: OTSection[];
   lang: OTLang;
   data: OTData;
   onChange: (key: string, value: string | string[]) => void;
@@ -16,8 +17,9 @@ interface Props {
 const cell = 'border border-gray-300';
 const input = 'w-full bg-transparent px-2 py-1.5 text-sm focus:outline-none focus:bg-primary-50 focus:ring-2 focus:ring-inset focus:ring-primary-500 disabled:text-gray-700';
 
-// شاشة التقييم بشكل النموذج الورقي — كل قسم جدول، والاتجاه يتبع لغة النموذج
-export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Props) {
+// شاشة التقييم بشكل النموذج الورقي — كل قسم جدول، والاتجاه يتبع لغة النموذج.
+// مشتركة بين نماذج التقييم (العلاج الوظيفي، العلاج الطبيعي)
+export default function AssessmentForm({ sections, lang, data, onChange, readOnly }: Props) {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   const pill = (active: boolean, label: string, onClick: () => void, key: string) => (
@@ -38,6 +40,17 @@ export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Pro
   );
 
   const renderField = (f: OTField, i: number) => {
+    const body = renderBody(f, i);
+    if (!f.hint) return body;
+    return (
+      <div key={i} className="space-y-1">
+        {body}
+        <p className="text-[11px] text-gray-500 leading-relaxed">{tr(f.hint, lang)}</p>
+      </div>
+    );
+  };
+
+  const renderBody = (f: OTField, i: number) => {
     switch (f.kind) {
       case 'text': {
         const v = strVal(data, f.key);
@@ -48,7 +61,8 @@ export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Pro
               <textarea className="form-input text-sm" rows={3} disabled={readOnly} maxLength={3000}
                 value={v} onChange={(e) => onChange(f.key, e.target.value)} />
             ) : (
-              <input className="form-input text-sm" disabled={readOnly} maxLength={500}
+              <input className={cn('form-input text-sm', f.input === 'date' && 'w-auto')} disabled={readOnly} maxLength={500}
+                type={f.input === 'date' ? 'date' : 'text'} dir={f.input === 'date' ? 'ltr' : undefined}
                 value={v} onChange={(e) => onChange(f.key, e.target.value)} />
             )}
           </div>
@@ -85,11 +99,15 @@ export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Pro
             <span className="text-sm font-bold text-gray-700">{tr(f.label, lang)}:</span>
             {f.options.map(opt => pill(v === opt.value, tr(opt.label, lang),
               () => onChange(f.key, v === opt.value ? '' : opt.value), opt.value))}
+            {f.otherKey && showsOther(f, v) && (
+              <input className="form-input text-sm flex-1 min-w-[180px] py-1" placeholder={tr(OT_UI.other, lang)} disabled={readOnly} maxLength={500}
+                value={strVal(data, f.otherKey)} onChange={(e) => onChange(f.otherKey!, e.target.value)} />
+            )}
           </div>
         );
       }
       case 'ratings': {
-        const scale = f.scale === 'pfg' ? PFG : YN;
+        const scale = scaleOf(f);
         return (
           <table key={i} className="w-full border-collapse text-sm">
             <tbody>
@@ -155,8 +173,13 @@ export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Pro
                     const k = `${f.key}.${c.value}`;
                     return (
                       <td key={c.value} className={`${cell} p-0`}>
-                        <input className={input} disabled={readOnly} maxLength={200} aria-label={tr(c.label, lang)}
-                          value={strVal(data, k)} onChange={(e) => onChange(k, e.target.value)} />
+                        {f.multiline ? (
+                          <textarea className={`${input} resize-y block`} rows={3} disabled={readOnly} maxLength={1000} aria-label={tr(c.label, lang)}
+                            value={strVal(data, k)} onChange={(e) => onChange(k, e.target.value)} />
+                        ) : (
+                          <input className={input} disabled={readOnly} maxLength={200} aria-label={tr(c.label, lang)}
+                            value={strVal(data, k)} onChange={(e) => onChange(k, e.target.value)} />
+                        )}
                       </td>
                     );
                   })}
@@ -202,7 +225,7 @@ export default function OTAssessmentForm({ lang, data, onChange, readOnly }: Pro
 
   return (
     <div dir={dir} className="space-y-4">
-      {OT_SECTIONS.map(sec => (
+      {sections.map(sec => (
         <section key={sec.key} className="border border-gray-200 rounded-xl overflow-hidden">
           <h4 className="bg-[#1E3A5F] text-white font-bold text-sm px-3 py-2">{tr(sec.title, lang)}</h4>
           <div className="p-3 space-y-3">{sec.fields.map(renderField)}</div>

@@ -1072,7 +1072,7 @@ class SpecialistMonthlyPlanSerializer(serializers.ModelSerializer):
 
 # ── تقييم العلاج الوظيفي ───────────────────────────────────────────────────────
 import json as _json  # noqa: E402
-from .models import OTAssessment  # noqa: E402
+from .models import OTAssessment, PTEvaluation  # noqa: E402
 
 OT_DATA_MAX_BYTES = 100_000
 
@@ -1100,3 +1100,8 @@ class OTAssessmentSerializer(serializers.ModelSerializer):
         if len(_json.dumps(value, ensure_ascii=False).encode('utf-8')) > OT_DATA_MAX_BYTES:
             raise serializers.ValidationError('حجم الإجابات أكبر من المسموح')
         return value
+
+
+class PTEvaluationSerializer(OTAssessmentSerializer):
+    class Meta(OTAssessmentSerializer.Meta):
+        model = PTEvaluation

@@ -1050,6 +1050,37 @@ class OTAssessment(models.Model):
         return f'تقييم علاج وظيفي — {self.student.full_name} — {self.assessment_date}'
 
 
+class PTEvaluation(models.Model):
+    """استمارة تقييم العلاج الطبيعي (Evaluation Sheet) — نفس فكرة تقييم العلاج الوظيفي:
+    الإجابات في data بمفاتيح ثابتة، والنموذج يُعرض ويُطبع بالعربي أو الإنجليزي."""
+    student         = models.ForeignKey(
+        Student, on_delete=models.CASCADE,
+        related_name='pt_evaluations', verbose_name='المستفيد',
+    )
+    assessment_date = models.DateField(verbose_name='تاريخ التقييم')
+    specialist      = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='pt_evaluations', verbose_name='الأخصائي',
+    )
+    lang            = models.CharField(max_length=2, choices=OTAssessment.Lang.choices,
+                                       default=OTAssessment.Lang.EN, verbose_name='لغة النموذج')
+    data            = models.JSONField(default=dict, blank=True, verbose_name='الإجابات')
+    created_by      = models.ForeignKey(
+        'accounts.User', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='أُنشئ بواسطة',
+    )
+    created_at      = models.DateTimeField(auto_now_add=True)
+    updated_at      = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = 'تقييم علاج طبيعي'
+        verbose_name_plural = 'تقييمات العلاج الطبيعي'
+        ordering            = ['-assessment_date', '-id']
+
+    def __str__(self):
+        return f'تقييم علاج طبيعي — {self.student.full_name} — {self.assessment_date}'
+
+
 # ── الملف الطبي ───────────────────────────────────────────────────────────────
 
 class StudentMedicalProfile(models.Model):

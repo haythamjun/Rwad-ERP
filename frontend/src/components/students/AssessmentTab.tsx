@@ -3,18 +3,40 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Hand, Plus, Save, Printer, Trash2, Languages } from 'lucide-react';
-import { otAssessmentsApi, siteSettingsApi } from '@/lib/api';
+import { Plus, Save, Printer, Trash2, Languages } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { AxiosResponse } from 'axios';
+import { siteSettingsApi } from '@/lib/api';
 import { mediaUrl } from '@/lib/utils';
 import { useUnsavedChanges, UNSAVED_MESSAGE } from '@/lib/useUnsavedChanges';
-import { buildOTAssessmentHTML } from '@/lib/printOTAssessment';
+import { buildAssessmentHTML } from '@/lib/printAssessment';
 import { dmy } from '@/lib/printQuarterlyPlan';
-import { OT_TITLE, OT_UI, tr, filledCount } from '@/lib/otAssessmentSchema';
-import type { OTData, OTLang } from '@/lib/otAssessmentSchema';
-import OTAssessmentForm from './OTAssessmentForm';
+import { OT_UI, tr, filledCount } from '@/lib/otAssessmentSchema';
+import type { AssessmentDef, OTData, OTLang } from '@/lib/otAssessmentSchema';
+import AssessmentForm from './AssessmentForm';
 import type { OTAssessment, SiteSettings, StudentSpecialistAssignment, User } from '@/types';
 
+/** واجهة API لنموذج تقييم — نفس الشكل لكل الأنواع */
+export interface AssessmentApi {
+  list:   (studentId: number) => Promise<AxiosResponse>;
+  create: (studentId: number, data: unknown) => Promise<AxiosResponse>;
+  update: (studentId: number, id: number, data: unknown) => Promise<AxiosResponse>;
+  delete: (studentId: number, id: number) => Promise<AxiosResponse>;
+}
+
 interface Props {
+  def: AssessmentDef;
+  api: AssessmentApi;
+  /** مفتاح التخزين المؤقت — مختلف لكل نوع */
+  cacheKey: string;
+  heading: string;
+  emptyText: string;
+  icon: LucideIcon;
+  /** القسم الذي يُطبع اسم أخصائيه المكلّف */
+  department: string;
+  defaultLang: OTLang;
+  /** تعبئة أولية للتقييم الجديد (من ملف الطالب) */
+  prefill?: () => OTData;
   studentId: number;
   studentName: string;
   assignments: StudentSpecialistAssignment[];
@@ -46,14 +68,17 @@ function apiError(e: unknown, fallback: string) {
   return Array.isArray(first) ? String(first[0]) : fallback;
 }
 
-// تقييم العلاج الوظيفي للأطفال — النموذج الورقي بالعربي أو الإنجليزي (اللغة تُحفظ مع كل تقييم)
-export default function OTAssessmentTab({ studentId, studentName, assignments, currentUser, canEdit }: Props) {
+// نموذج تقييم بشكل الورقة بالعربي أو الإنجليزي (اللغة تُحفظ مع كل تقييم) — مشترك بين الأقسام
+export default function AssessmentTab({
+  def, api, cacheKey, heading, emptyText, icon: Icon, department, defaultLang, prefill,
+  studentId, studentName, assignments, currentUser, canEdit,
+}: Props) {
   const queryClient = useQueryClient();
-  const qk = ['ot-assessments', studentId];
+  const qk = [cacheKey, studentId];
 
   const { data: list = [], isLoading } = useQuery<OTAssessment[]>({
     queryKey: qk,
-    queryFn:  () => otAssessmentsApi.list(studentId).then(r => r.data),
+    queryFn:  () => api.list(studentId).then(r => r.data),
   });
   const { data: settings } = useQuery<SiteSettings>({
     queryKey: ['site-settings'],
@@ -82,7 +107,7 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
 
   const newAssessment = () => {
     if (!guard()) return;
-    setForm({ id: null, assessment_date: today(), lang: form?.lang || 'ar', data: {} });
+    setForm({ id: null, assessment_date: today(), lang: form?.lang || defaultLang, data: prefill ? prefill() : {} });
     setDirty(true);
   };
 
@@ -101,7 +126,7 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
   const saveMutation = useMutation({
     mutationFn: (f: Form) => {
       const body = { assessment_date: f.assessment_date, lang: f.lang, data: f.data };
-      return f.id ? otAssessmentsApi.update(studentId, f.id, body) : otAssessmentsApi.create(studentId, body);
+      return f.id ? api.update(studentId, f.id, body) : api.create(studentId, body);
     },
     onSuccess: (r) => {
       setForm(fromRecord(r.data as OTAssessment));
@@ -113,7 +138,7 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => otAssessmentsApi.delete(studentId, id),
+    mutationFn: (id: number) => api.delete(studentId, id),
     onSuccess: () => {
       setForm(null);
       setDirty(false);
@@ -129,20 +154,21 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
     setDirty(false);
   };
 
-  const otName = assignments.find(a => a.department === 'ot')?.specialist_name || '';
+  const assignedName = assignments.find(a => a.department === department)?.specialist_name || '';
 
   const print = () => {
     if (!form) return;
     const saved = list.find(a => a.id === form.id);
     const win = window.open('', '_blank', 'width=900,height=1000');
     if (!win) { toast.error('يرجى السماح بفتح النوافذ المنبثقة في المتصفح'); return; }
-    win.document.write(buildOTAssessmentHTML({
+    win.document.write(buildAssessmentHTML({
+      def,
       lang: form.lang,
       data: form.data,
       studentName,
       date: form.assessment_date,
       // المدير ما يُطبع اسمه كأخصائي — يبقى السطر فاضيًا للتعبئة
-      therapistName: saved?.specialist_name || otName || (currentUser?.is_admin ? '' : currentUser?.full_name || ''),
+      therapistName: saved?.specialist_name || assignedName || (currentUser?.is_admin ? '' : currentUser?.full_name || ''),
       centerName: form.lang === 'en'
         ? (settings?.center_name_en || settings?.center_name_ar || 'Rwad Rehabilitation Center')
         : (settings?.center_name_ar || 'مركز رواد التأهيل'),
@@ -152,14 +178,14 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
     setTimeout(() => { win.focus(); win.print(); }, 700);
   };
 
-  const lang = form?.lang || 'ar';
+  const lang = form?.lang || defaultLang;
 
   return (
     <div className="card space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <Hand size={16} className="text-primary-600" />
-          <h3 className="section-title mb-0">تقييم العلاج الوظيفي</h3>
+          <Icon size={16} className="text-primary-600" />
+          <h3 className="section-title mb-0">{heading}</h3>
         </div>
         {canEdit && !(form && form.id === null) && (
           <button className="btn-primary py-1.5 px-3 text-xs" onClick={newAssessment}>
@@ -197,8 +223,8 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
         </div>
       ) : !form ? (
         <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl">
-          <Hand size={36} className="mx-auto mb-2 text-gray-300" />
-          <p className="text-sm">لا يوجد تقييم علاج وظيفي لهذا الطالب بعد</p>
+          <Icon size={36} className="mx-auto mb-2 text-gray-300" />
+          <p className="text-sm">{emptyText}</p>
         </div>
       ) : (
         <>
@@ -226,11 +252,11 @@ export default function OTAssessmentTab({ studentId, studentName, assignments, c
           </div>
 
           <h4 dir={lang === 'ar' ? 'rtl' : 'ltr'} className="text-center font-extrabold text-[#1E3A5F] text-lg">
-            {tr(OT_TITLE, lang)}
+            {tr(def.title, lang)}
             <span className="block text-sm font-semibold text-gray-600 mt-1">{tr(OT_UI.name, lang)}: {studentName}</span>
           </h4>
 
-          <OTAssessmentForm lang={lang} data={form.data} onChange={setValue} readOnly={!canEdit} />
+          <AssessmentForm sections={def.sections} lang={lang} data={form.data} onChange={setValue} readOnly={!canEdit} />
 
           <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-gray-100">
             <div className="flex items-center gap-2">
